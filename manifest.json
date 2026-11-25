@@ -1,7 +1,7 @@
 {
   "name": "Low Volume Tracker",
   "short_name": "LV Tracker",
-  "description": "Registro de carga, repetições e RIR para treinos de musculação, com dias de treino editáveis.",
+  "description": "Registro de musculação, progressão, recuperação, periodização e análise corporal offline.",
   "start_url": "./index.html",
   "scope": "./",
   "id": "./index.html",

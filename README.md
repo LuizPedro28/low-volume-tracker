@@ -378,3 +378,30 @@ Na tela de treino, cada exercício possui o botão **Dane-se**. Ele permite regi
 - Exportação CSV dos check-ins e medidas.
 
 Os novos dados ficam em `lvt_insights_v1`, isolados das chaves antigas para preservar compatibilidade. As análises são heurísticas e não substituem avaliação profissional.
+
+## V7 — análise avançada e acompanhamento local
+
+A V7 acrescenta módulos locais para:
+- Coach aprofundado com tendências de desempenho, RIR e check-ins de recuperação;
+- estimativa de séries diretas e indiretas (1 e 0,5 série equivalente, respectivamente);
+- esquema corporal interativo por grupo muscular;
+- seletor de substituição integrado a cada exercício do treino;
+- gráficos por exercício (1RM estimado por Epley, carga, repetições e volume);
+- blocos de periodização com duração, foco e semana atual;
+- gráficos de evolução das medidas;
+- diário fotográfico armazenado no IndexedDB do navegador;
+- metas com progresso e notificações locais mediante permissão;
+- escolha dos painéis exibidos na Central de desempenho;
+- relatório imprimível para salvar como PDF pelo navegador.
+
+### Dados e privacidade na V7
+
+Os novos registros estruturados usam chaves `lvt_v7_*` no `localStorage`, que entram no sistema de backup JSON já existente. As fotografias ficam no IndexedDB do mesmo navegador/aparelho e não são enviadas a servidores. Baixe as fotos individualmente no Diário Fotográfico para manter uma cópia externa; elas não são incorporadas ao backup JSON nesta versão. O app continua sem API paga e sem dependência de rede para as novas funções. A fonte tipográfica remota existente na V6 mantém fallback local do sistema.
+
+### Limitações importantes
+
+- O volume direto/indireto é uma estimativa operacional baseada nos grupos musculares cadastrados na biblioteca; não representa equivalência fisiológica validada.
+- O esquema corporal é ilustrativo e não é um atlas anatômico em escala.
+- A demonstração de exercícios usa instruções textuais locais; não inclui vídeos remotos.
+- Notificações são verificadas enquanto o app está aberto ou quando ele volta a ficar visível; navegadores podem limitar notificações em segundo plano.
+- O PDF é gerado pelo diálogo de impressão do navegador: escolha “Salvar como PDF”.
