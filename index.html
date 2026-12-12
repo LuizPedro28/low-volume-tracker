@@ -412,6 +412,13 @@ body:has(#summaryModal.open) .timer-widget{display:none}
 .v7-card{margin-top:14px}.v7-anatomy{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px;margin:12px 0}.v7-muscle{border:1px solid var(--line);background:var(--surface-2);color:var(--text);border-radius:10px;padding:12px 8px;text-align:center;cursor:pointer}.v7-muscle.active{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 15%,var(--surface-2))}.v7-muscle small{display:block;color:var(--muted);margin-top:4px}.v7-bars{display:grid;gap:8px}.v7-bar{height:9px;background:var(--surface-3);border-radius:20px;overflow:hidden}.v7-bar i{display:block;height:100%;background:var(--accent);border-radius:20px}.v7-svg{width:100%;height:auto;max-height:220px;display:block}.v7-svg text{font:11px var(--font-body);fill:var(--muted)}.v7-graph{width:100%;height:auto;display:block;overflow:visible}.v7-graph .axis{stroke:var(--line);stroke-width:1}.v7-graph .line{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.v7-graph .dot{fill:var(--accent);stroke:var(--surface);stroke-width:2}.v7-photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-top:12px}.v7-photo{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface-2)}.v7-photo img{width:100%;height:130px;object-fit:cover;display:block}.v7-photo div{padding:7px;font-size:11px}.v7-chip{display:inline-flex;border:1px solid var(--line);border-radius:30px;padding:4px 8px;font-size:11px;color:var(--muted);margin:2px}.v7-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.v7-actions button{font-size:12px}.v7-ex-swap{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}.v7-ex-swap select{min-width:160px;flex:1}.v7-hidden{display:none!important}
 @media print{body{background:#fff!important;color:#111!important}.top,.nav-tabs,button,.v7-card input,.v7-card select{display:none!important}.card{break-inside:avoid;box-shadow:none!important;background:#fff!important;color:#111!important}.muted{color:#555!important}}
 
+.session-bar{margin-top:12px}
+.start-btn{width:100%;padding:14px 16px;font-size:16px;font-weight:700;min-height:52px}
+.session-run{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--success) 55%,transparent);border-radius:12px;background:color-mix(in srgb,var(--success) 12%,transparent)}
+.session-run>div{flex:1;min-width:0}
+.session-dot{width:10px;height:10px;border-radius:50%;background:var(--success);flex-shrink:0;animation:sessPulse 1.6s ease-in-out infinite}
+@keyframes sessPulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.session-dot{animation:none}}
 </style>
 </head>
 <body>
@@ -455,6 +462,7 @@ body:has(#summaryModal.open) .timer-widget{display:none}
       <span class="muted tiny">Nota do treino:</span>
       <span id="ratingStars" class="rating-stars"></span>
     </div>
+    <div class="session-bar" id="sessionBar" style="display:none"></div>
     <div class="row wrap actions-row">
       <button type="button" class="primary" id="focusBtn" onclick="openFocus()">🎯 Modo foco</button>
       <button type="button" id="editExBtn" onclick="openExerciseEditor()">Editar exercícios</button>
@@ -1151,6 +1159,7 @@ function renderTreino(){
   if(!d){
     $("title").textContent="";$("sub").textContent="";$("warmupCard").style.display="none";
     ["finishBtn","editExBtn","addExBtn","focusBtn","gymRow","ratingRow"].forEach(id=>$(id).style.display="none");
+    renderSessionBar();
     $("restBadge").style.display="none";
     $("list").innerHTML=emptyState("＋","Nenhum dia cadastrado","Use \"Editar dias\" para criar o primeiro dia de treino.");
     return;
@@ -1173,6 +1182,7 @@ function renderTreino(){
   $("focusBtn").style.display=(isRestDay||!d.ex.length)?"none":"inline-flex";
   $("gymRow").style.display=isRestDay?"none":"flex";
   $("ratingRow").style.display=isRestDay?"none":"flex";
+  renderSessionBar();
   if(isRestDay){
     $("list").innerHTML=emptyState("🌙","Dia de descanso","Recupere-se: priorize sono, alimentação e, se quiser, uma caminhada leve.");
     return;
@@ -2028,7 +2038,7 @@ function updateFocusPlates(){
 }
 function updateFocusRest(){
   const el=$("focusElapsed");
-  if(el){const s=readSession();el.textContent=s?" · ⏱ "+fmtDuration((Date.now()-s.start)/1000):"";}
+  if(el){const s=readSession();el.textContent=s?" · ⏱ "+fmtDuration((Date.now()-s.start)/1000):" · ⏱ parado (inicie na tela do treino)";}
   const box=$("focusRest");if(!box)return;
   if(timerEndAt){
     box.style.display="block";box.classList.remove("over");
@@ -2089,14 +2099,52 @@ $("focusBody").addEventListener("input",e=>{if(e.target.id==="fKg")updateFocusPl
 
 /* ---------- sessão de treino (duração) e resumo final ---------- */
 function sessKey(){return "lvt_sess_"+currentDay;}
-function readSession(){try{return JSON.parse(localStorage.getItem(sessKey())||"null");}catch(e){return null;}}
-/* marca atividade: a 1ª marca é o início do treino; 6 h sem atividade = sessão nova */
+/* Cronômetro do treino: só começa quando você toca em "Iniciar treino".
+   Tocar em exercícios/séries NÃO inicia mais o tempo (evita treino de 11 h por clique sem querer). */
+function readSession(){
+  try{
+    const s=JSON.parse(localStorage.getItem(sessKey())||"null");
+    if(!s||!s.manual||!s.start)return null;                       // sessões antigas (início automático) são ignoradas
+    if(Date.now()-(s.last||s.start)>6*3600e3)return null;         // 6 h sem atividade = esquecida
+    return s;
+  }catch(e){return null;}
+}
+let startHintAt=0;
+/* marca atividade: só prolonga um treino já iniciado; sem início, apenas lembra de iniciar */
 function touchWorkout(){
   const d=curDay();if(!d||d.rest)return;
-  const now=Date.now(),s=readSession();
-  const ns=(!s||!s.start||now-(s.last||s.start)>6*3600e3)?{start:now,last:now}:{start:s.start,last:now};
-  localStorage.setItem(sessKey(),JSON.stringify(ns));
+  const s=readSession();
+  if(!s){
+    if(Date.now()-startHintAt>10*60e3){startHintAt=Date.now();toast("⏱ O tempo não está contando. Toque em ▶ Iniciar treino para registrar a duração.");}
+    return;
+  }
+  localStorage.setItem(sessKey(),JSON.stringify({start:s.start,last:Date.now(),manual:true}));
 }
+function startWorkout(){
+  const d=curDay();if(!d||d.rest)return;
+  const now=Date.now();
+  localStorage.setItem(sessKey(),JSON.stringify({start:now,last:now,manual:true}));
+  startHintAt=Date.now();
+  renderSessionBar();toast("▶ Treino iniciado. Bom treino!");
+}
+function resetWorkoutTimer(){
+  if(!confirm("Zerar o cronômetro deste treino? As séries já registradas continuam."))return;
+  localStorage.removeItem(sessKey());
+  renderSessionBar();toast("Cronômetro zerado.");
+}
+let sessionBarHtml="";
+function renderSessionBar(){
+  const box=$("sessionBar");if(!box)return;
+  const d=curDay();
+  if(!d||(d.rest&&!(d.ex&&d.ex.length))){box.style.display="none";sessionBarHtml="";return;}
+  const s=readSession();
+  const html=s
+    ? `<div class="session-run"><span class="session-dot"></span><div><b>Treino em andamento</b><div class="muted tiny">⏱ ${fmtDuration((Date.now()-s.start)/1000)} · iniciado às ${new Date(s.start).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</div></div><button type="button" class="ghost" onclick="resetWorkoutTimer()">Zerar</button></div>`
+    : `<button type="button" class="primary start-btn" onclick="startWorkout()">▶ Iniciar treino</button><div class="muted tiny" style="margin-top:6px">O tempo só conta depois que você tocar aqui.</div>`;
+  box.style.display="block";
+  if(html!==sessionBarHtml){box.innerHTML=html;sessionBarHtml=html;}
+}
+setInterval(()=>{if(typeof renderSessionBar==="function")renderSessionBar();},15000);
 function fmtDuration(sec){
   sec=Math.round(sec);
   if(sec<60)return "menos de 1 min";
