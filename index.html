@@ -779,6 +779,25 @@ details.fold>summary b{font-size:14px}
   </div>
 </div>
 
+<div class="modal" id="mrModal">
+  <div class="modalbox">
+    <div class="row between"><h2>⚡ Muscle Round</h2><button type="button" class="icon-btn" onclick="closeM('mrModal')" aria-label="Fechar">✕</button></div>
+    <p style="margin:4px 0"><b id="mrName"></b></p>
+    <div class="chips" id="mrPresets"></div>
+    <div class="grid-2" style="margin-top:10px">
+      <label>Séries<input id="mrN" type="number" min="2" max="12" inputmode="numeric" oninput="renderMrPreview(true)"></label>
+      <label>Reps por série<input id="mrR" type="number" min="1" max="12" inputmode="numeric" oninput="renderMrPreview(true)"></label>
+    </div>
+    <div class="grid-2 block">
+      <label>Descanso entre séries (s)<input id="mrRest" type="number" min="5" max="90" inputmode="numeric" oninput="renderMrPreview(true)"></label>
+      <label>Carga (<span id="mrUnit">kg</span>)<input id="mrKg" type="number" step=".5" inputmode="decimal" oninput="mrKgDirty=true;renderMrPreview(false)"></label>
+    </div>
+    <div id="mrPreview" class="info-item" style="margin-top:12px"></div>
+    <button type="button" class="primary full" onclick="createMr()">Criar Muscle Round</button>
+    <p class="muted tiny" style="margin-top:8px">A carga é uma estimativa a partir do seu histórico. Mude à vontade: o app usa o que você registrar para ajustar da próxima vez.</p>
+  </div>
+</div>
+
 <div class="modal" id="techModal">
   <div class="modalbox">
     <div class="row between"><h2>Técnicas avançadas</h2><button type="button" class="icon-btn" onclick="closeM('techModal')" aria-label="Fechar">✕</button></div>
@@ -786,7 +805,7 @@ details.fold>summary b{font-size:14px}
       <div class="info-item"><b>🔗 Superset</b><br><span class="muted">Dois exercícios seguidos, sem descansar entre eles: série do A, série do B, e só então o descanso. No app, depois do primeiro o timer é de 15 s; depois do segundo vale o seu descanso normal. Músculos opostos (peito e costas) quase não perdem carga. No mesmo músculo, reduza uns 10%.</span></div>
       <div class="info-item"><b>⏸ Rest-pause</b><br><span class="muted">Faça a série até perto da falha. Descanse 15–20 s e continue com a mesma carga até falhar de novo (a mini-série). Dá para repetir 1–2 vezes. As reps caem a cada mini-série, é normal. No app: "+ Rest-pause" cria a linha extra e o timer de 20 s.</span></div>
       <div class="info-item"><b>⬇ Drop-set</b><br><span class="muted">Chegou na falha? Tire cerca de 20% da carga e continue, quase sem descanso. 1 ou 2 quedas bastam. No app: "+ Drop-set" já sugere a carga 20% menor.</span></div>
-      <div class="info-item"><b>⚡ Muscle Round</b><br><span class="muted">6 séries de 4 reps, com 10 s entre elas (sem sentar: apoia o peso, 2–3 respirações e volta). A carga é a de ~12 reps até a falha (15 em perna pesada). Ajuste: fechou as 6×4, suba 2,5 kg (5 em perna). Não fechou, mantenha. Falhou cedo (antes da 5ª série) duas vezes seguidas, reduza ~7,5%. Se falhar numa série, pare e anote. Funciona melhor em máquina e cabo. Protocolo como descrito por Arthur Sylense, que é uma fonte só e sem estudo citado: trate como método, não como regra.</span></div>
+      <div class="info-item"><b>⚡ Muscle Round</b><br><span class="muted">Várias séries curtas com descanso mínimo, sem sentar: apoia o peso, respira e volta. O padrão é 6 séries de 4 reps com 10 s entre elas, mas você escolhe séries, reps e descanso. A carga fica mais leve que a do seu treino normal (em torno do que você faria 12 reps até a falha), para você somar mais reps no total. O app estima essa carga pelo seu histórico e compara com o que você costuma fazer. Ajuste: fechou todas as séries, sobe um degrau (2 degraus em perna). Não fechou, mantém. Falhou cedo duas vezes seguidas, reduz ~7,5%. Se falhar numa série, digite as reps que fez, marque ✓ e pare. Protocolo como descrito por Arthur Sylense, que é uma fonte só e sem estudo citado: trate como método, não como regra.</span></div>
       <div class="info-item"><b>📊 E a progressão?</b><br><span class="muted">As séries extras (rest-pause, drop, Muscle Round) contam no volume e no histórico, mas não entram no cálculo da meta do exercício. A meta continua vindo só das séries normais.</span></div>
     </div>
   </div>
@@ -1398,7 +1417,7 @@ function syncDraft(){
       kg:r.querySelector(".kg").value,reps:r.querySelector(".reps").value,
       rir:r.querySelector(".rr").value,done:r.querySelector(".ok").classList.contains("on")
     }));
-    const xs=[...card.querySelectorAll(".xset")].map(r=>({t:r.dataset.t,kg:r.querySelector(".kg").value,reps:r.querySelector(".reps").value,rir:r.querySelector(".rr").value,done:r.querySelector(".ok").classList.contains("on")}));
+    const xs=[...card.querySelectorAll(".xset")].map(r=>({t:r.dataset.t,kg:r.querySelector(".kg").value,reps:r.querySelector(".reps").value,rir:r.querySelector(".rr").value,done:r.querySelector(".ok").classList.contains("on"),...(r.dataset.n?{n:+r.dataset.n,r:+r.dataset.r,rest:+r.dataset.rest}:{})}));
     if(xs.length){draft._x=draft._x||{};draft._x[i]=xs;}
     if(!draft._firstAt[i]&&(draft[i].some(v=>v.done)||xs.some(v=>v.done)))draft._firstAt[i]=Date.now(); // 1ª série concluída = posição do exercício na ordem real
   });
@@ -1458,7 +1477,7 @@ function finishSession(){
   d.ex.forEach((e,i)=>{
     const base=(draft[i]||[]).length;
     ((draft._x||{})[i]||[]).forEach((v,k)=>{
-      if(v.done)rowsOut.push({exercise:e[0],set:base+k+1,kg:+v.kg||0,reps:+v.reps||0,rir:v.rir===""?+settings.rir:(+v.rir||0),tech:v.t});
+      if(v.done)rowsOut.push({exercise:e[0],set:base+k+1,kg:+v.kg||0,reps:+v.reps||0,rir:v.rir===""?+settings.rir:(+v.rir||0),tech:v.t,...(v.t==="mr"?{mrN:v.n||6,mrR:v.r||4}:{})});
     });
   });
   const unavailable=Object.values(draft._unavailable||{});
@@ -2787,46 +2806,104 @@ function restFor(i){
   if(p){const j=d.ex.findIndex(x=>x[0]===p);if(j>i)return 15;}
   return timerDuration;
 }
+function clampI(v,lo,hi,d){v=Math.round(+v);return isFinite(v)&&v>0?Math.max(lo,Math.min(hi,v)):d;}
+function mrCfgFor(name){const c=(settings.mrConfig||{})[name]||settings.mrLast||{};return {n:clampI(c.n,2,12,6),r:clampI(c.r,1,12,4),rest:clampI(c.rest,5,90,10)};}
+/* repetições até a falha que a carga do Muscle Round deve permitir (6×4 / 10 s = ~12) */
+function mrRmTarget(name,cfg){return Math.max(cfg.r+2,Math.min(30,3*cfg.r+Math.round((cfg.n-6)/2)-Math.round((cfg.rest-10)/10)+(isLowerBody(name)?3:0)));}
+function mrNormal(name){
+  const ls=lastSessionFor(name);if(!ls)return null;
+  const top=Math.max(0,...ls.rows.map(r=>r.kg||0));
+  const topRows=ls.rows.filter(r=>(r.kg||0)>=top);
+  return {kg:top,sets:ls.rows.length,total:ls.rows.reduce((n,r)=>n+(r.reps||0),0),topReps:topRows.map(r=>r.reps||0)};
+}
 function mrHistory(name){
   const out=[];
   logs.forEach(l=>{
     const rs=(l.rows||[]).filter(r=>r.exercise===name&&r.tech==="mr").sort((a,b)=>a.set-b.set);
     if(!rs.length)return;
-    let ok=0;for(const r of rs){if((r.reps||0)>=4)ok++;else break;}
-    out.push({date:l.date,kg:Math.max(...rs.map(r=>r.kg||0)),ok});
+    const n=rs[0].mrN||6,r=rs[0].mrR||4;
+    let ok=0;for(const x of rs){if((x.reps||0)>=r)ok++;else break;}
+    out.push({date:l.date,kg:Math.max(...rs.map(x=>x.kg||0)),ok,n,r});
   });
   return out;
 }
-function mrSuggest(name){
-  const h=mrHistory(name),st=loadStep(),inc=isLowerBody(name)?st*2:st,u=settings.unit;
+function mrSuggest(name,cfg){
+  cfg=cfg||mrCfgFor(name);
+  const st=loadStep(),inc=isLowerBody(name)?st*2:st,u=settings.unit;
+  const h=mrHistory(name).filter(x=>x.n===cfg.n&&x.r===cfg.r);
   if(h.length){
     const l=h[0];
-    if(l.ok>=6)return {kg:loadRound(l.kg+inc),why:`na última você fechou 6×4 com ${fmtLoad(l.kg)} ${u}, então sobe ${fmtLoad(inc)} ${u}.`};
-    if(l.ok<=4&&h[1]&&h[1].ok<=4)return {kg:loadRound(l.kg*0.925),why:`falhou cedo (antes da 5ª série) duas vezes seguidas, então reduz cerca de 7,5%.`};
-    return {kg:l.kg,why:`na última parou na série ${Math.min(6,l.ok+1)}, então mantém ${fmtLoad(l.kg)} ${u} até fechar as 6 séries.`};
+    if(l.ok>=l.n)return {kg:loadRound(l.kg+inc),why:`na última você fechou ${l.n}×${l.r} com ${fmtLoad(l.kg)} ${u}, então sobe ${fmtLoad(inc)} ${u}.`};
+    if(l.ok<=l.n-2&&h[1]&&h[1].ok<=h[1].n-2)return {kg:loadRound(l.kg*0.925),why:`falhou cedo duas vezes seguidas, então reduz cerca de 7,5%.`};
+    return {kg:l.kg,why:`na última parou na série ${Math.min(l.n,l.ok+1)}, então mantém ${fmtLoad(l.kg)} ${u} até fechar as ${l.n} séries.`};
   }
+  const rm=mrRmTarget(name,cfg);
   const rows=logs.flatMap(l=>(l.rows||[]).filter(r=>r.exercise===name&&!r.tech));
   const sx=exStats(rows);
   if(sx&&sx.e1rm>0){
-    const rm=isLowerBody(name)?15:12;
     const kg=Math.max(st,loadRound(sx.e1rm/(1+rm/30))-st);
-    return {kg,why:`primeira vez: estimei a carga de ~${rm} reps pelo seu histórico e tirei um degrau, porque as últimas séries pesam mais do que parecem.`};
+    return {kg,rm,why:`primeira vez com ${cfg.n}×${cfg.r}: estimei a carga de ~${rm} reps até a falha pelo seu histórico e tirei um degrau, porque as últimas séries pesam mais do que parecem.`};
   }
-  return null;
+  return {kg:null,rm,why:""};
 }
-function mrAdviceText(name){
-  const sg=mrSuggest(name);
-  return sg?`Carga sugerida: ${fmtLoad(sg.kg)} ${settings.unit} — ${sg.why}`:"Sem histórico deste exercício: escolha um peso que você faria ~12 reps até a falha (15 em perna pesada).";
+function mrAdviceText(name,cfg){
+  const sg=mrSuggest(name,cfg);
+  return sg&&sg.kg?`Carga sugerida: ${fmtLoad(sg.kg)} ${settings.unit} — ${sg.why}`:`Sem histórico deste exercício: escolha um peso que você faria ~${mrRmTarget(name,cfg||mrCfgFor(name))} reps até a falha.`;
+}
+let mrTarget=null,mrKgDirty=false;
+function openMrModal(i){
+  const d=curDay(),e=d&&d.ex[i];if(!e)return;
+  mrTarget=i;mrKgDirty=false;
+  const c=mrCfgFor(e[0]);
+  $("mrName").textContent=e[0];
+  $("mrN").value=c.n;$("mrR").value=c.r;$("mrRest").value=c.rest;$("mrKg").value="";
+  $("mrUnit").textContent=settings.unit;
+  $("mrPresets").innerHTML=[[6,4,10],[5,5,15],[8,3,10],[10,3,10],[4,6,20]].map(x=>`<button type="button" class="chip" onclick="setMrPreset(${x[0]},${x[1]},${x[2]})">${x[0]}×${x[1]} · ${x[2]} s</button>`).join("");
+  renderMrPreview(true);
+  $("mrModal").classList.add("open");
+}
+function setMrPreset(n,r,rest){$("mrN").value=n;$("mrR").value=r;$("mrRest").value=rest;mrKgDirty=false;renderMrPreview(true);}
+function mrFormCfg(){return {n:clampI($("mrN").value,2,12,6),r:clampI($("mrR").value,1,12,4),rest:clampI($("mrRest").value,5,90,10)};}
+function renderMrPreview(recalc){
+  const d=curDay(),e=d&&d.ex[mrTarget];if(!e)return;
+  const cfg=mrFormCfg(),sg=mrSuggest(e[0],cfg),u=settings.unit;
+  if(recalc&&!mrKgDirty)$("mrKg").value=sg.kg||"";
+  const kg=+$("mrKg").value||0,nm=mrNormal(e[0]),total=cfg.n*cfg.r;
+  let h="";
+  h+=sg.kg?`<div><b>Carga sugerida: ${fmtLoad(sg.kg)} ${esc(u)}</b></div><div class="muted tiny">${esc(sg.why)}</div>`:`<div class="muted">Sem histórico deste exercício: digite uma carga que você faria ~${sg.rm||mrRmTarget(e[0],cfg)} reps até a falha.</div>`;
+  if(nm&&nm.kg>0){
+    h+=`<div style="margin-top:8px">Seu costume: <b>${fmtLoad(nm.kg)} ${esc(u)}</b> × ${nm.topReps.join(" · ")} (${nm.total} reps no total)</div>`;
+    if(kg>0)h+=`<div>Muscle Round: <b>${fmtLoad(kg)} ${esc(u)}</b> × ${total} reps (${cfg.n}×${cfg.r}) · ${Math.round(kg/nm.kg*100)}% do seu peso · ${total>nm.total?`+${total-nm.total} reps a mais que o normal`:total===nm.total?"mesmo total de reps do seu normal":`${nm.total-total} reps a menos que o normal`}</div>`;
+    if(kg>0&&total<=nm.total)h+=`<div class="muted tiny">Para somar mais reps que o normal, use pelo menos ${Math.ceil((nm.total+1)/cfg.r)} séries de ${cfg.r}.</div>`;
+  }else if(kg>0)h+=`<div style="margin-top:8px">Muscle Round: <b>${fmtLoad(kg)} ${esc(u)}</b> × ${total} reps (${cfg.n}×${cfg.r})</div>`;
+  h+=`<div class="muted tiny" style="margin-top:6px">Duração: cerca de ${Math.round((cfg.n*(cfg.r*3+cfg.rest))/10)*10} s de trabalho.</div>`;
+  $("mrPreview").innerHTML=h;
+}
+function createMr(){
+  const d=curDay(),e=d&&d.ex[mrTarget];if(!e)return;
+  const cfg=mrFormCfg(),kg=+$("mrKg").value||"";
+  syncDraft();
+  const draft=JSON.parse(localStorage.getItem(draftKey())||"{}");
+  draft._x=draft._x||{};
+  const xs=draft._x[mrTarget]=draft._x[mrTarget]||[];
+  if(xs.some(x=>x.t==="mr")){toast("Este exercício já tem um Muscle Round hoje.");return;}
+  for(let k=0;k<cfg.n;k++)xs.push({t:"mr",kg,reps:cfg.r,rir:"",done:false,n:cfg.n,r:cfg.r,rest:cfg.rest});
+  localStorage.setItem(draftKey(),JSON.stringify(draft));
+  if(!settings.mrConfig)settings.mrConfig={};
+  settings.mrConfig[e[0]]=cfg;settings.mrLast=cfg;saveAll();
+  closeM("mrModal");touchWorkout();renderTreino();
+  toast(`Muscle Round ${cfg.n}×${cfg.r} criado. Descanso de ${cfg.rest} s entre as séries.`);
 }
 function extraHtml(e,i,draft){
   const xs=((draft._x||{})[i])||[];
   if(!xs.length)return "";
-  const row=(x,k)=>`<div class="xset" data-t="${x.t}"><span class="set-index xtag">${TECH_LABEL[x.t]||""}</span><input class="kg" type="number" step=".5" inputmode="decimal" value="${esc(x.kg)}" placeholder="${esc(settings.unit)}"><input class="reps" type="number" inputmode="numeric" value="${esc(x.reps)}" placeholder="${x.t==="mr"?"4":"reps"}"><input class="rr" type="number" min="0" max="5" value="${esc(x.rir)}" placeholder="${esc(String(settings.rir))}"><button type="button" class="ok ${x.done?"on":""}" data-action="xtoggle" data-idx="${i}" data-x="${k}" aria-label="Marcar ${TECH_LABEL[x.t]} concluída">✓</button></div>`;
+  const row=(x,k)=>`<div class="xset" data-t="${x.t}"${x.t==="mr"?` data-n="${x.n||6}" data-r="${x.r||4}" data-rest="${x.rest||10}"`:""}><span class="set-index xtag">${TECH_LABEL[x.t]||""}</span><input class="kg" type="number" step=".5" inputmode="decimal" value="${esc(x.kg)}" placeholder="${esc(settings.unit)}"><input class="reps" type="number" inputmode="numeric" value="${esc(x.reps)}" placeholder="${x.t==="mr"?(x.r||4):"reps"}"><input class="rr" type="number" min="0" max="5" value="${esc(x.rir)}" placeholder="${esc(String(settings.rir))}"><button type="button" class="ok ${x.done?"on":""}" data-action="xtoggle" data-idx="${i}" data-x="${k}" aria-label="Marcar ${TECH_LABEL[x.t]} concluída">✓</button></div>`;
   const other=xs.map((x,k)=>x.t!=="mr"?row(x,k):"").join("");
   const mr=xs.map((x,k)=>x.t==="mr"?row(x,k):"").join("");
   let h="";
   if(other)h+=`<div class="x-box"><div class="muted tiny x-title">⚡ Séries extras (rest-pause / drop-set): contam no volume e não mudam a meta</div>${other}</div>`;
-  if(mr)h+=`<div class="x-box mr-box"><div class="x-title"><b>⚡ Muscle Round</b> · 6 × 4 reps · 10 s entre as séries</div><div class="muted tiny" style="margin:2px 0 6px">${esc(mrAdviceText(e[0]))}</div>${mr}<div class="muted tiny" style="margin-top:6px">Não fechou 4 reps? Digite as que fez, marque ✓ e pare. O app usa isso para ajustar a carga na próxima vez.</div></div>`;
+  const m0=xs.find(x=>x.t==="mr");
+  if(mr&&m0){const mc={n:m0.n||6,r:m0.r||4,rest:m0.rest||10};h+=`<div class="x-box mr-box"><div class="x-title"><b>⚡ Muscle Round</b> · ${mc.n} × ${mc.r} reps · ${mc.rest} s entre as séries</div><div class="muted tiny" style="margin:2px 0 6px">${esc(mrAdviceText(e[0],mc))}</div>${mr}<div class="muted tiny" style="margin-top:6px">Não fechou ${mc.r} reps? Digite as que fez, marque ✓ e pare. O app usa isso para ajustar a carga na próxima vez.</div></div>`;}
   return h;
 }
 function addExtra(i,t){
@@ -2841,8 +2918,7 @@ function addExtra(i,t){
   if(prev&&+prev.kg>0)lastKg=+prev.kg;
   if(t==="mr"){
     if(xs.some(x=>x.t==="mr")){toast("Este exercício já tem um Muscle Round hoje.");return;}
-    const sg=mrSuggest(e[0]);
-    for(let k=0;k<6;k++)xs.push({t:"mr",kg:sg?sg.kg:"",reps:4,rir:"",done:false});
+    openMrModal(i);return;
   }else{
     if(xs.filter(x=>x.t!=="mr").length>=4){toast("Máximo de 4 séries extras por exercício.");return;}
     if(t==="rp")xs.push({t:"rp",kg:lastKg||"",reps:"",rir:0,done:false});
@@ -2850,7 +2926,7 @@ function addExtra(i,t){
   }
   localStorage.setItem(draftKey(),JSON.stringify(draft));
   touchWorkout();renderTreino();
-  toast(t==="mr"?"Muscle Round adicionado. A carga sugerida está no cartão.":t==="rp"?"Rest-pause: descanse 15–20 s e vá até a falha.":"Drop: carga ~20% menor, sem descansar.");
+  toast(t==="rp"?"Rest-pause: descanse 15–20 s e vá até a falha.":"Drop: carga ~20% menor, sem descansar.");
 }
 function removeExtra(i){
   syncDraft();
@@ -2870,7 +2946,7 @@ function toggleExtra(i,k,btn){
   if(on){draft._firstAt=draft._firstAt||{};if(!draft._firstAt[i])draft._firstAt[i]=Date.now();}
   localStorage.setItem(draftKey(),JSON.stringify(draft));
   btn.classList.toggle("on");
-  if(on&&settings.autoTimer){startQuickTimer(x.t==="rp"?20:10);openTimerPanel();}
+  if(on&&settings.autoTimer){startQuickTimer(x.t==="rp"?20:(x.t==="mr"?(x.rest||10):10));openTimerPanel();}
 }
 function openTechHelp(){$("techModal").classList.add("open");}
 function focusTechNote(e){
@@ -3003,8 +3079,8 @@ function weeklyText(mode){
   const mus={};ls.forEach(l=>l.rows.forEach(r=>{const m=muscleOf(r.exercise)[0];mus[m]=(mus[m]||0)+1;}));
   const mtxt=Object.entries(mus).sort((x,y)=>y[1]-x[1]).slice(0,6).map(([m,n])=>`${m} ${n}`).join(" · ");
   if(mtxt)L.push("",`💪 Séries por músculo: ${mtxt}`);
-  const tc={rp:0,drop:0,mr:0};ls.forEach(l=>l.rows.forEach(r=>{if(r.tech&&tc[r.tech]!==undefined)tc[r.tech]++;}));
-  const ttxt=[tc.rp?`${tc.rp} de rest-pause`:"",tc.drop?`${tc.drop} de drop`:"",tc.mr?`${Math.max(1,Math.round(tc.mr/6))} Muscle Round`:""].filter(Boolean).join(" · ");
+  const tc={rp:0,drop:0,mr:0};ls.forEach(l=>{const seen=new Set();l.rows.forEach(r=>{if(r.tech==="mr"){if(!seen.has(r.exercise)){seen.add(r.exercise);tc.mr++;}}else if(r.tech&&tc[r.tech]!==undefined)tc[r.tech]++;});});
+  const ttxt=[tc.rp?`${tc.rp} de rest-pause`:"",tc.drop?`${tc.drop} de drop`:"",tc.mr?`${tc.mr} Muscle Round`:""].filter(Boolean).join(" · ");
   if(ttxt)L.push(`⚡ Técnicas: ${ttxt}`);
   const iso=x=>x.toLocaleDateString("en-CA");
   const bw=bodyLog.filter(e=>e.date>=iso(a)&&e.date<=iso(last));
