@@ -413,6 +413,33 @@ body:has(#summaryModal.open) .timer-widget{display:none}
 @media print{body{background:#fff!important;color:#111!important}.top,.nav-tabs,button,.v7-card input,.v7-card select{display:none!important}.card{break-inside:avoid;box-shadow:none!important;background:#fff!important;color:#111!important}.muted{color:#555!important}}
 
 .session-bar{margin-top:12px}
+/* visual minimalista */
+.hero{padding:16px 18px}
+.more{margin-top:10px;border-top:1px solid var(--line)}
+.more>summary,.ex-more>summary{cursor:pointer;color:var(--muted);font-size:12px;padding:9px 2px;list-style:none;user-select:none}
+.more>summary::-webkit-details-marker,.ex-more>summary::-webkit-details-marker,.fold>summary::-webkit-details-marker{display:none}
+.more>summary::after,.ex-more>summary::after{content:" ▾"}
+.more[open]>summary::after,.ex-more[open]>summary::after{content:" ▴"}
+.more-body{display:grid;gap:8px;padding:2px 0 8px}
+.more-body.row{display:flex;flex-wrap:wrap;gap:8px}
+.ex-foot{display:flex;gap:8px;margin-top:10px}
+.ex-foot button{flex:1;font-size:12px;padding:8px 6px}
+.ex-more{margin-top:6px}
+.ex-more .actions{margin-top:0;padding-bottom:4px}
+.range-badge{cursor:pointer;border:1px solid var(--line);font-size:10px;margin-top:4px}
+.range-badge:hover{border-color:var(--accent);transform:none}
+details.fold{padding:0}
+details.fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 18px;user-select:none}
+details.fold>summary h2{margin:0;font-size:15px}
+details.fold>summary::after{content:"▾";color:var(--muted);flex:0 0 auto}
+details.fold[open]>summary::after{content:"▴"}
+details.fold>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:12px}
+details.fold>*:not(summary){margin-left:18px;margin-right:18px}
+details.fold>*:last-child{margin-bottom:16px}
+details.fold>summary b{font-size:14px}
+@media(max-width:560px){.exercise-top{flex-direction:row}.exercise-top>div{min-width:0}.guide-btn{padding:6px 10px;font-size:11px}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{border-radius:999px;padding:7px 12px;font-size:12px}
 .start-btn{width:100%;padding:14px 16px;font-size:16px;font-weight:700;min-height:52px}
 .session-run{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--success) 55%,transparent);border-radius:12px;background:color-mix(in srgb,var(--success) 12%,transparent)}
 .session-run>div{flex:1;min-width:0}
@@ -454,6 +481,7 @@ body:has(#summaryModal.open) .timer-widget{display:none}
     <h1 id="title"></h1>
     <p id="sub" class="muted"></p>
     <p id="lastSession" class="muted last-session" style="display:none"></p>
+    <details class="more" id="heroMore"><summary>Academia e nota do treino</summary><div class="more-body">
     <div class="row" id="gymRow" style="margin-top:10px;gap:6px">
       <select id="gymSelect" class="field-input" style="flex:1" onchange="onGymSelectChange()"></select>
       <button type="button" class="icon-btn" onclick="removeCurrentGym()" aria-label="Remover academia da lista" title="Remover academia da lista">🗑</button>
@@ -462,18 +490,21 @@ body:has(#summaryModal.open) .timer-widget{display:none}
       <span class="muted tiny">Nota do treino:</span>
       <span id="ratingStars" class="rating-stars"></span>
     </div>
+    </div></details>
     <div class="session-bar" id="sessionBar" style="display:none"></div>
     <div class="row wrap actions-row">
       <button type="button" class="primary" id="focusBtn" onclick="openFocus()">🎯 Modo foco</button>
+      <button type="button" class="green" id="finishBtn" onclick="finishSession()">✓ Finalizar treino</button>
+    </div>
+    <details class="more" id="optMore"><summary>⋯ Mais opções</summary><div class="more-body row wrap">
       <button type="button" id="editExBtn" onclick="openExerciseEditor()">Editar exercícios</button>
       <button type="button" id="addExBtn" onclick="quickAddExercise()">+ Exercício</button>
       <button type="button" onclick="openDayEditor()">Editar dias</button>
       <button type="button" onclick="openPlates()">🧮 Anilhas</button>
-      <button type="button" class="green" id="finishBtn" onclick="finishSession()">✓ Finalizar treino</button>
-    </div>
+    </div></details>
   </div>
-  <div class="card" id="warmupCard">
-    <div class="row between"><b>🔥 Aquecimento guiado</b><span class="muted tiny" id="warmProgress"></span></div>
+  <details class="card fold" id="warmupCard">
+    <summary><b>🔥 Aquecimento guiado</b><span class="muted tiny" id="warmProgress"></span></summary>
     <p class="muted" id="warmSummary" style="margin:6px 0 0;font-size:13px;line-height:1.55"></p>
     <div class="actions">
       <button type="button" class="primary" id="warmBtnStart" onclick="openWarmGuide()">▶ Iniciar guia</button>
@@ -485,9 +516,10 @@ body:has(#summaryModal.open) .timer-widget{display:none}
       <summary>Como o app decide o aquecimento</summary>
       <p class="muted">Aquecimento completo (3 séries progressivas) no 1º exercício de cada região do corpo no dia; os demais que usam músculos já aquecidos pedem só <b>feeder</b>: 1 série leve (~65% × 5), ou 2 séries nos exercícios pesados (até 8 reps). As cargas são porcentagens da sua carga de trabalho, que vem de: valor que você ajustar aqui, depois a carga digitada hoje, depois sua última sessão (priorizando a academia atual). Arredondado de 2,5 em 2,5 kg (5 em 5 lb).</p>
       <p class="muted"><b>Meta de hoje (dupla progressão):</b> o app olha sua última sessão do exercício (na academia atual, se houver). A progressão usa a faixa efetiva configurada para cada exercício (faixa específica > faixa geral > faixa original). Se você bateu o topo dessa faixa em todas as séries da carga mais alta — ou sobrou muita reserva (RIR médio ≥ 3) — a meta é subir a carga (~3%, em passos de 2,5 kg / 5 lb), mantendo a meta de reps dentro da faixa. Se ficou no meio: mesma carga e +1 rep, sem ultrapassar o máximo. Se ficou abaixo do mínimo: mantém a carga e busca o mínimo configurado. Exercícios sem histórico não têm meta.</p>
+      <p class="muted"><b>Ordem dos exercícios:</b> o app grava a ordem em que você fez cada exercício. Se hoje ele vem 2 ou mais posições depois da última vez, a meta é repetir o desempenho; se vem 2 ou mais antes e a meta era subir reps, pede +2 reps.</p>
       <p class="muted">Feeder: 1–3 séries leves, sem fadiga. PAP/PAPE é opcional e não deve prejudicar a série efetiva. Séries efetivas: normalmente RIR 0–2.</p>
     </details>
-  </div>
+  </details>
   <div id="list"></div>
 </section>
 
@@ -722,6 +754,19 @@ body:has(#summaryModal.open) .timer-widget{display:none}
     <div id="editList"></div>
     <button type="button" class="ghost full" onclick="openPicker('new-editor')">+ Adicionar exercício</button>
     <button type="button" class="primary full" onclick="saveExerciseEditor()">Salvar alterações</button>
+  </div>
+</div>
+
+<div class="modal" id="rangeModal">
+  <div class="modalbox">
+    <div class="row between"><h2>Faixa de repetições</h2><button type="button" class="icon-btn" onclick="closeM('rangeModal')" aria-label="Fechar">✕</button></div>
+    <p><b id="rangeName"></b></p>
+    <p class="muted" id="rangeInfo" style="font-size:13px"></p>
+    <label style="margin-top:10px">Faixa deste exercício<input id="rangeInput" class="field-input" type="text" inputmode="text" autocomplete="off" placeholder="Ex.: 8–12"></label>
+    <div class="chips" id="rangeChips"></div>
+    <p class="muted tiny" style="margin-top:8px">A meta de progressão usa esta faixa: bateu o topo, sobe a carga. Vale para este exercício em todos os dias. Para exercícios por tempo, use algo como 20–40 s.</p>
+    <button type="button" class="primary full" onclick="saveRangeEditor()">Salvar faixa</button>
+    <button type="button" class="ghost full" onclick="clearRangeEditor()">Usar a faixa padrão</button>
   </div>
 </div>
 
@@ -1158,7 +1203,7 @@ function renderTreino(){
   const d=curDay();
   if(!d){
     $("title").textContent="";$("sub").textContent="";$("warmupCard").style.display="none";
-    ["finishBtn","editExBtn","addExBtn","focusBtn","gymRow","ratingRow"].forEach(id=>$(id).style.display="none");
+    ["finishBtn","editExBtn","addExBtn","focusBtn","heroMore"].forEach(id=>$(id).style.display="none");
     renderSessionBar();
     $("restBadge").style.display="none";
     $("list").innerHTML=emptyState("＋","Nenhum dia cadastrado","Use \"Editar dias\" para criar o primeiro dia de treino.");
@@ -1182,6 +1227,7 @@ function renderTreino(){
   $("focusBtn").style.display=(isRestDay||!d.ex.length)?"none":"inline-flex";
   $("gymRow").style.display=isRestDay?"none":"flex";
   $("ratingRow").style.display=isRestDay?"none":"flex";
+  $("heroMore").style.display=isRestDay?"none":"";
   renderSessionBar();
   if(isRestDay){
     $("list").innerHTML=emptyState("🌙","Dia de descanso","Recupere-se: priorize sono, alimentação e, se quiser, uma caminhada leve.");
@@ -1221,7 +1267,7 @@ function exerciseRow(e,i,draft){
     <div class="exercise-top">
       <div>
         <div class="exercise-name">${esc(e[0])}</div>
-        <span class="badge">${esc(info[1])} • ${esc(exRange)}</span>
+        <button type="button" class="badge range-badge" data-action="edit-range" data-idx="${i}" aria-label="Mudar faixa de repetições deste exercício" title="Toque para mudar a faixa de repetições">${esc(info[1])} • ${esc(exRange)} reps ✎</button>
         ${e[3]?`<div class="muted tiny" style="margin-top:5px">📝 ${esc(e[3])}</div>`:""}${warmKinds[e[0]]?`<span class="badge warm-badge">${warmKinds[e[0]]==="warm"?"🔥 Aquecer":"Feeder"}</span>`:""}
       </div>
       <button type="button" class="ghost guide-btn" data-action="guide" data-name="${esc(e[0])}">Ver execução</button>
@@ -1230,16 +1276,21 @@ function exerciseRow(e,i,draft){
     ${goal}
     <div class="set-labels"><span>Nº</span><span>Carga</span><span>Reps</span><span>RIR</span><span></span></div>
     ${rows}
-    <div class="actions">
-      <button type="button" data-action="move-ex-up" data-idx="${i}" ${i===0?"disabled":""} aria-label="Mover exercício para cima">↑</button>
-      <button type="button" data-action="move-ex-down" data-idx="${i}" ${i===d.ex.length-1?"disabled":""} aria-label="Mover exercício para baixo">↓</button>
-      <button type="button" data-action="exercise-note" data-idx="${i}">📝 Observação</button>
-      <button type="button" data-action="exercise-variant" data-idx="${i}">↗ Variação independente</button>
+    <div class="ex-foot">
       <button type="button" data-action="add-set" data-idx="${i}">+ Série</button>
       <button type="button" data-action="remove-set" data-idx="${i}">− Série</button>
-      ${isBarbell(e[0])?`<button type="button" data-action="plates" data-idx="${i}">🧮 Anilhas</button>`:""}
-      <button type="button" data-action="dane-se" data-idx="${i}" style="border-color:var(--danger);color:var(--danger)">${draftUnavailable?"↩ Desfazer":"Dane-se"}</button>
     </div>
+    <details class="ex-more"><summary>⋯ Opções do exercício</summary>
+      <div class="actions">
+        <button type="button" data-action="edit-range" data-idx="${i}">📏 Faixa de reps</button>
+        <button type="button" data-action="move-ex-up" data-idx="${i}" ${i===0?"disabled":""} aria-label="Mover exercício para cima">↑ Subir</button>
+        <button type="button" data-action="move-ex-down" data-idx="${i}" ${i===d.ex.length-1?"disabled":""} aria-label="Mover exercício para baixo">↓ Descer</button>
+        <button type="button" data-action="exercise-note" data-idx="${i}">📝 Observação</button>
+        <button type="button" data-action="exercise-variant" data-idx="${i}">↗ Variação independente</button>
+        ${isBarbell(e[0])?`<button type="button" data-action="plates" data-idx="${i}">🧮 Anilhas</button>`:""}
+        <button type="button" data-action="dane-se" data-idx="${i}" style="border-color:var(--danger);color:var(--danger)">${draftUnavailable?"↩ Desfazer":"Dane-se"}</button>
+      </div>
+    </details>
   </div>`;
 }
 
@@ -2604,6 +2655,40 @@ function saveExerciseEditor(){
   saveAll();closeM("editModal");renderTreino();toast("Treino atualizado!");
 }
 
+/* ---------- faixa de repetições por exercício ---------- */
+let rangeTarget=null;
+function normRangeText(v){
+  let t=String(v||"").trim().replace(/\s+/g," ");
+  if(!t)return "";
+  t=t.replace(/(\d)\s*(?:[-—–]|\ba\b|\bat[eé]\b)\s*(\d)/gi,"$1–$2");
+  const n=(t.match(/\d+/g)||[]).map(Number);
+  if(!n.length||n.some(x=>x<1||x>200))return null;
+  if(n.length>=2&&n[0]>n[1])t=t.replace(String(n[0]),"\u0000").replace(String(n[1]),String(n[0])).replace("\u0000",String(n[1]));
+  return t.slice(0,16);
+}
+function openRangeEditor(i){
+  const d=curDay(),e=d&&d.ex[i];if(!e)return;
+  rangeTarget=e[0];
+  const specific=String((settings.exerciseRepRanges||{})[e[0]]||"").trim();
+  const general=String(settings.defaultRepRange||"").trim();
+  $("rangeName").textContent=e[0];
+  $("rangeInfo").textContent=`Em uso agora: ${effectiveRepRange(e[0],e[1])} reps · ${specific?"faixa própria":general?"faixa geral das configurações":"faixa original do exercício"}.`;
+  $("rangeInput").value=specific;
+  $("rangeInput").placeholder=general||e[1];
+  $("rangeChips").innerHTML=["4–6","5–8","6–10","8–12","10–15","12–20","15–25"].map(r=>`<button type="button" class="chip" onclick="document.getElementById('rangeInput').value='${r}'">${r}</button>`).join("");
+  $("rangeModal").classList.add("open");
+}
+function saveRangeEditor(){
+  if(!rangeTarget)return;
+  const v=normRangeText($("rangeInput").value);
+  if(v===null){toast("Use números, por exemplo 8–12.");return;}
+  if(!settings.exerciseRepRanges)settings.exerciseRepRanges={};
+  if(v)settings.exerciseRepRanges[rangeTarget]=v;else delete settings.exerciseRepRanges[rangeTarget];
+  syncDraft();saveAll();closeM("rangeModal");renderTreino();
+  toast(v?`Faixa de ${rangeTarget}: ${v} reps.`:"Voltou para a faixa padrão.");
+}
+function clearRangeEditor(){$("rangeInput").value="";saveRangeEditor();}
+
 /* ---------- seletor de exercício com busca ---------- */
 let pickerTarget=null; // número = índice a trocar dentro do editor; "new-editor" | "new-quick" = adicionar
 function openPicker(target){
@@ -3279,6 +3364,32 @@ function saveBodySettings(){
   toast("Dados salvos.");
 }
 
+/* ---------- visual minimalista: cartões das telas viram caixinhas que abrem e fecham ---------- */
+function foldCards(){
+  let saved={};try{saved=JSON.parse(localStorage.getItem("lvt_fold")||"{}")||{};}catch(e){}
+  ["historico","analise","config"].forEach(view=>{
+    const root=$(view);if(!root)return;
+    [...root.querySelectorAll(":scope > .card")].forEach(card=>{
+      const h=card.firstElementChild;
+      if(!h||h.tagName!=="H2")return;
+      const key=view+":"+(card.id||h.textContent.trim());
+      const det=document.createElement("details");
+      det.className=card.className+" fold";
+      if(card.id)det.id=card.id;
+      det.style.cssText=card.style.cssText;
+      const sm=document.createElement("summary");sm.appendChild(h);
+      det.appendChild(sm);
+      while(card.firstChild)det.appendChild(card.firstChild);
+      det.open=!!saved[key];
+      det.addEventListener("toggle",()=>{
+        try{const o=JSON.parse(localStorage.getItem("lvt_fold")||"{}")||{};if(det.open)o[key]=1;else delete o[key];localStorage.setItem("lvt_fold",JSON.stringify(o));}catch(e){}
+      });
+      card.replaceWith(det);
+    });
+  });
+}
+foldCards();
+
 /* ---------- delegação de eventos ---------- */
 $("list").addEventListener("click",e=>{
   const t=e.target.closest("[data-action]");if(!t)return;
@@ -3294,6 +3405,7 @@ $("list").addEventListener("click",e=>{
   else if(action==="move-ex-down")moveExerciseInWorkout(idx,1);
   else if(action==="exercise-note")editExerciseNote(idx);
   else if(action==="exercise-variant")createIndependentVariation(idx);
+  else if(action==="edit-range")openRangeEditor(idx);
 });
 $("list").addEventListener("input",()=>{touchWorkout();syncDraft();});
 $("ratingStars").addEventListener("click",e=>{
@@ -3617,7 +3729,7 @@ function populateExerciseSelects(){let opts=exerciseNames().map(n=>`<option>${es
 const originalSaveRecovery=saveRecovery;saveRecovery=function(){originalSaveRecovery();deepCoach()};const originalSaveMeasurement=saveMeasurement;saveMeasurement=function(){originalSaveMeasurement();renderMeasureGraph()};const originalFinishSession=finishSession;finishSession=function(){originalFinishSession();renderV7()};
 const originalGuide=guide;guide=function(name){originalGuide(name);let info=find(name),body=$v('guideBody');if(!body)return;let box=document.createElement('div');box.className='info-item';box.innerHTML=`<div class="section-title">Demonstração guiada</div><ol><li>Posicione o corpo e ajuste o equipamento antes de iniciar.</li><li>Execute a trajetória descrita acima com controle e amplitude confortável.</li><li>Finalize a repetição sem compensar com balanço ou perder estabilidade.</li></ol><p class="muted tiny">Ponto de atenção: ${escV(info[1])}. Não há vídeo embutido; esta demonstração funciona offline a partir das instruções cadastradas.</p>`;body.appendChild(box)};
 const originalRenderTreino=renderTreino;
-renderTreino=function(){originalRenderTreino();try{document.querySelectorAll('#list .ex').forEach((card,i)=>{if(card.querySelector('.v7-ex-swap'))return;let e=curDay()?.ex?.[i];if(!e)return;let info=find(e[0]),opts=[info[4],info[5],...LIB.filter(x=>classify(x[0])[0]===classify(e[0])[0]).map(x=>x[0])].filter((x,j,a)=>x&&x!==e[0]&&a.indexOf(x)===j).slice(0,20);if(!opts.length)return;let wrap=document.createElement('div');wrap.className='v7-ex-swap';wrap.innerHTML=`<select class="field-input" aria-label="Substituir ${escV(e[0])}"><option value="">Substituir exercício…</option>${opts.map(x=>`<option>${escV(x)}</option>`).join('')}</select><button type="button">Trocar</button>`;wrap.querySelector('button').onclick=()=>{let name=wrap.querySelector('select').value;if(!name)return;let d=curDay();if(!d?.ex?.[i])return;let old=d.ex[i][0];d.ex[i][0]=name;d.ex[i][1]=find(name)[2]||d.ex[i][1];savePlan();renderTreino();toast(old+' substituído por '+name+'. O histórico antigo foi preservado.')};card.appendChild(wrap)})}catch(e){console.warn('V7 swap UI',e)}};
+renderTreino=function(){originalRenderTreino();try{document.querySelectorAll('#list .ex').forEach((card,i)=>{if(card.querySelector('.v7-ex-swap'))return;let e=curDay()?.ex?.[i];if(!e)return;let info=find(e[0]),opts=[info[4],info[5],...LIB.filter(x=>classify(x[0])[0]===classify(e[0])[0]).map(x=>x[0])].filter((x,j,a)=>x&&x!==e[0]&&a.indexOf(x)===j).slice(0,20);if(!opts.length)return;let wrap=document.createElement('div');wrap.className='v7-ex-swap';wrap.innerHTML=`<select class="field-input" aria-label="Substituir ${escV(e[0])}"><option value="">Substituir exercício…</option>${opts.map(x=>`<option>${escV(x)}</option>`).join('')}</select><button type="button">Trocar</button>`;wrap.querySelector('button').onclick=()=>{let name=wrap.querySelector('select').value;if(!name)return;let d=curDay();if(!d?.ex?.[i])return;let old=d.ex[i][0];d.ex[i][0]=name;d.ex[i][1]=find(name)[2]||d.ex[i][1];savePlan();renderTreino();toast(old+' substituído por '+name+'. O histórico antigo foi preservado.')};(card.querySelector('.ex-more')||card).appendChild(wrap)})}catch(e){console.warn('V7 swap UI',e)}};
 // Extend existing view rendering without changing legacy navigation or data.
 const oldShowView=showView;showView=function(id,btn){oldShowView(id,btn);if(id==='analise')renderV7();};
 function renderV7(){if(typeof renderInsights==='function')renderInsights();populateExerciseSelects();renderAnatomy();renderVolume();renderExerciseGraph();deepCoach();renderBlocks();renderMeasureGraph();renderPhotos();renderGoals();renderDashboardSettings();applyDashboard();checkGoalNotifications()}
