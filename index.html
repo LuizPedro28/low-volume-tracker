@@ -1204,7 +1204,7 @@ function exerciseRow(e,i,draft){
   const kgPh=hasGoal&&pg.targetKg?fmtLoad(pg.targetKg):esc(settings.unit);
   const repsPh=hasGoal?String(pg.targetReps):esc(exRange);
   let goal="";
-  if(hasGoal)goal=`<div class="goal-box"><div class="muted tiny">${esc(lastText(pg))}</div><div class="goal-line">🎯 Hoje: <b>${esc(goalText(pg))}</b></div><button type="button" class="ghost goal-btn" data-action="use-goal" data-idx="${i}">Usar meta</button></div>`;
+  if(hasGoal)goal=`<div class="goal-box"><div class="muted tiny">${esc(lastText(pg))}</div><div class="goal-line">🎯 Hoje: <b>${esc(goalText(pg))}</b></div>${orderNote(pg)?`<div class="muted tiny" style="margin-top:4px">${esc(orderNote(pg))}</div>`:""}<button type="button" class="ghost goal-btn" data-action="use-goal" data-idx="${i}">Usar meta</button></div>`;
   else if(pg&&pg.first)goal=`<div class="goal-box"><div class="muted tiny">🎯 Primeira vez por aqui: ache uma carga que feche ${rangeText(pg.rr)} reps com 1–2 de reserva.</div></div>`;
   let rows="";
   for(let s=0;s<e[2];s++){
@@ -1250,6 +1250,11 @@ function moveExerciseInWorkout(i,dir){
   const draft=JSON.parse(localStorage.getItem(draftKey())||"{}");
   [d.ex[i],d.ex[j]]=[d.ex[j],d.ex[i]];
   [draft[i],draft[j]]=[draft[j],draft[i]];
+  if(draft._firstAt){
+    [draft._firstAt[i],draft._firstAt[j]]=[draft._firstAt[j],draft._firstAt[i]];
+    if(!draft._firstAt[i])delete draft._firstAt[i];
+    if(!draft._firstAt[j])delete draft._firstAt[j];
+  }
   if(draft._unavailable){
     [draft._unavailable[i],draft._unavailable[j]]=[draft._unavailable[j],draft._unavailable[i]];
     if(!draft._unavailable[i])delete draft._unavailable[i];
@@ -1281,12 +1286,13 @@ function createIndependentVariation(i){
 function syncDraft(){
   const d=curDay();if(!d||d.rest)return;
   const previous=JSON.parse(localStorage.getItem(draftKey())||"{}");
-  const draft={_unavailable:previous._unavailable||{}};
+  const draft={_unavailable:previous._unavailable||{},_firstAt:previous._firstAt||{}};
   document.querySelectorAll("#list .ex").forEach((card,i)=>{
     draft[i]=[...card.querySelectorAll(".set")].map(r=>({
       kg:r.querySelector(".kg").value,reps:r.querySelector(".reps").value,
       rir:r.querySelector(".rr").value,done:r.querySelector(".ok").classList.contains("on")
     }));
+    if(!draft._firstAt[i]&&draft[i].some(v=>v.done))draft._firstAt[i]=Date.now(); // 1ª série concluída = posição do exercício na ordem real
   });
   localStorage.setItem(draftKey(),JSON.stringify(draft));
 }
@@ -1298,6 +1304,7 @@ function toggleSet(i,s,btn){
   if(!draft[i][s])draft[i][s]={};
   const turningOn=!draft[i][s].done;
   draft[i][s].done=turningOn;
+  if(turningOn){draft._firstAt=draft._firstAt||{};if(!draft._firstAt[i])draft._firstAt[i]=Date.now();}
   localStorage.setItem(draftKey(),JSON.stringify(draft));
   btn.classList.toggle("on");
   if(turningOn&&settings.autoTimer){
@@ -1353,7 +1360,12 @@ function finishSession(){
     const now=Date.now(),end=(now-(sess.last||sess.start)<=30*60e3)?now:sess.last;
     durationSec=Math.max(0,Math.round((end-sess.start)/1000));startedAt=sess.start;
   }
-  logs.unshift({date:new Date().toISOString(),dayId:d.id,name:d.name,rows:rowsOut,unavailableExercises:unavailable,gym:currentGym||null,rating:currentRating||0,durationSec,startedAt,goals});
+  // ordem real em que os exercícios foram feitos (pela 1ª série concluída; sem carimbo, vale a ordem do plano)
+  const fa=draft._firstAt||{},names=[...new Set(rowsOut.map(r=>r.exercise))];
+  const idxOf=n=>d.ex.findIndex(e=>e[0]===n);
+  names.sort((a,b)=>{const ta=fa[idxOf(a)],tb=fa[idxOf(b)];if(ta!==undefined&&tb!==undefined&&ta!==tb)return ta-tb;if(ta!==undefined&&tb===undefined)return -1;if(ta===undefined&&tb!==undefined)return 1;return idxOf(a)-idxOf(b);});
+  const order={};names.forEach((n,k)=>{order[n]=k+1;});
+  logs.unshift({date:new Date().toISOString(),dayId:d.id,name:d.name,order,orderN:names.length,rows:rowsOut,unavailableExercises:unavailable,gym:currentGym||null,rating:currentRating||0,durationSec,startedAt,goals});
   localStorage.removeItem(draftKey());
   localStorage.removeItem(warmKey());
   localStorage.removeItem(sessKey());
@@ -1374,6 +1386,17 @@ function repRange(range){
   return n.length>1&&n[1]>n[0]?{lo:n[0],hi:n[1]}:{lo:n[0],hi:n[0]};
 }
 /* última sessão com o exercício — prioriza a academia atual */
+/* posição (1º, 2º, 3º...) em que o exercício foi feito num treino; treinos antigos usam a ordem do plano */
+function logPos(log,name){
+  if(log&&log.order&&log.order[name])return log.order[name];
+  const names=[];((log&&log.rows)||[]).forEach(r=>{if(!names.includes(r.exercise))names.push(r.exercise);});
+  const i=names.indexOf(name);return i<0?null:i+1;
+}
+/* posição prevista de hoje = lugar do exercício no plano do dia (muda se você reordenar com ↑ ↓) */
+function plannedPos(name){
+  const d=curDay();if(!d||!Array.isArray(d.ex))return null;
+  const i=d.ex.findIndex(e=>e[0]===name);return i<0?null:i+1;
+}
 function lastSessionFor(name){
   const has=l=>l.rows.some(r=>r.exercise===name&&(r.kg>0||r.reps>0));
   let log=null,other=false;
@@ -1416,6 +1439,21 @@ function progressionFor(name,range){
   }else{
     out.mode="reps";out.targetKg=top>0?top:null;out.targetReps=Math.min(rr.hi,minReps+1);
   }
+  /* ordem: o mesmo exercício rende menos no 3º lugar do que no 1º. Compara a posição de hoje com a da última vez. */
+  const lp=logPos(ls.log,name),cp=plannedPos(name);
+  if(lp&&cp){
+    const delta=cp-lp;
+    out.order={last:lp,now:cp,delta};
+    if(delta>=2){                       // hoje vem bem mais tarde (mais cansado)
+      if(out.mode==="load"||out.mode==="reps"){
+        out.orderAdj="keep";out.mode="keep";out.targetKg=top>0?top:null;out.targetReps=minReps;
+        delete out.deltaKg;delete out.extraKg;
+      }else out.orderAdj="tired";
+    }else if(delta<=-2){                // hoje vem bem mais cedo (mais descansado)
+      if(out.mode==="reps"){out.orderAdj="push";out.targetReps=Math.min(rr.hi,minReps+2);}
+      else out.orderAdj="fresh";
+    }
+  }
   return out;
 }
 function goalText(pg){
@@ -1425,6 +1463,7 @@ function goalText(pg){
     return `${pg.targetReps} reps com +${fmtLoad(pg.extraKg)} ${u} de carga extra`;
   }
   const base=pg.targetKg?`${fmtLoad(pg.targetKg)} ${u} × `:"";
+  if(pg.mode==="keep")return `${base}${pg.targetReps} reps (repita o desempenho)`;
   if(pg.mode==="reps"){
     const n=pg.targetReps-pg.last.minReps;
     return `${base}${pg.targetReps} reps (+${n} rep${n>1?"s":""})`;
@@ -1436,7 +1475,17 @@ function lastText(pg){
   const d=new Date(L.date).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});
   const w=L.top>0?`${fmtLoad(L.top)} ${settings.unit} × `:"";
   const rir=L.avgRir!==null?` · RIR ${fmtLoad(Math.round(L.avgRir*10)/10)}`:"";
-  return `Última vez (${d}${L.gym?" · "+L.gym:""}${L.otherGym?" — outra academia":""}): ${w}${L.reps.join(" · ")}${rir}`;
+  const pos=pg.order?` · foi o ${pg.order.last}º do dia`:"";
+  return `Última vez (${d}${L.gym?" · "+L.gym:""}${L.otherGym?" — outra academia":""}${pos}): ${w}${L.reps.join(" · ")}${rir}`;
+}
+/* explica o ajuste feito por causa da ordem dos exercícios */
+function orderNote(pg){
+  const o=pg&&pg.order;if(!o||Math.abs(o.delta)<2)return "";
+  const head=`📍 Hoje é o ${o.now}º exercício (antes foi o ${o.last}º): `;
+  if(pg.orderAdj==="keep")return head+"vai render menos por já estar cansado, então a meta é repetir o desempenho em vez de subir.";
+  if(pg.orderAdj==="tired")return head+"é normal render um pouco menos.";
+  if(pg.orderAdj==="push")return head+"você estará mais descansado, então a meta pede mais repetições.";
+  return head+"você deve render mais que da última vez.";
 }
 function rangeText(rr){return rr.lo===rr.hi?String(rr.lo):`${rr.lo}–${rr.hi}`;}
 /* preenche as séries vazias do exercício com a meta */
@@ -2000,7 +2049,7 @@ function renderFocus(){
   const info=find(e[0]),pg=progressionFor(e[0],exRange),hasGoal=!!(pg&&pg.last);
   h+=`<div class="focus-name">${esc(e[0])}</div>
   <div class="warm-sub"><span class="badge">${esc(info[1])} • ${esc(exRange)}</span>${warmKinds[e[0]]?`<span class="badge warm-badge">${warmKinds[e[0]]==="warm"?"🔥 Aquecer":"Feeder"}</span>`:""}</div>`;
-  if(hasGoal)h+=`<div class="goal-box"><div class="muted tiny">${esc(lastText(pg))}</div><div class="goal-line">🎯 Hoje: <b>${esc(goalText(pg))}</b></div>${exDone?"":`<button type="button" class="ghost goal-btn" data-f="goal">Usar meta</button>`}</div>`;
+  if(hasGoal)h+=`<div class="goal-box"><div class="muted tiny">${esc(lastText(pg))}</div><div class="goal-line">🎯 Hoje: <b>${esc(goalText(pg))}</b></div>${orderNote(pg)?`<div class="muted tiny" style="margin-top:4px">${esc(orderNote(pg))}</div>`:""}${exDone?"":`<button type="button" class="ghost goal-btn" data-f="goal">Usar meta</button>`}</div>`;
   else if(pg&&pg.first)h+=`<div class="goal-box"><div class="muted tiny">🎯 Primeira vez por aqui: ache uma carga que feche ${rangeText(pg.rr)} reps com 1–2 de reserva.</div></div>`;
   h+=`<div class="focus-dots">${Array.from({length:e[2]},(_,s)=>{const dn=setDone(focusIdx,s);return `<button type="button" class="focus-dot ${dn?"done":""} ${s===focusSet&&!exDone?"cur":""}" data-f="dot" data-s="${s}">${dn?"✓":s+1}</button>`;}).join("")}</div>`;
   if(exDone){
@@ -2200,7 +2249,7 @@ function buildSummary(log){
   const idx=logs.indexOf(log);
   const older=idx>=0?logs.slice(idx+1):logs.filter(l=>l.date<log.date);
   const names=[];log.rows.forEach(r=>{if(!names.includes(r.exercise))names.push(r.exercise);});
-  const items=[],c={load:0,reps:0,same:0,down:0,fresh:0,pr:0,goals:0,hit:0};
+  const items=[],c={load:0,reps:0,same:0,down:0,excused:0,fresh:0,pr:0,goals:0,hit:0};
   names.forEach(name=>{
     const cur=exStats(log.rows.filter(r=>r.exercise===name));if(!cur)return;
     const prev=prevFor(name,older,log.gym);
@@ -2213,10 +2262,12 @@ function buildSummary(log){
     }
     const g=log.goals&&log.goals[name];
     const hit=g?goalHit(g,cur):null;
-    if(cmp.kind==="load")c.load++;else if(cmp.kind==="reps")c.reps++;else if(cmp.kind==="same")c.same++;else if(cmp.kind==="new")c.fresh++;else c.down++;
+    const pos={now:logPos(log,name),prev:prev?logPos(prev.log,name):null};
+    const excused=cmp.kind==="down"&&pos.now&&pos.prev&&pos.now-pos.prev>=2; // queda esperada: veio bem mais tarde na ordem
+    if(cmp.kind==="load")c.load++;else if(cmp.kind==="reps")c.reps++;else if(cmp.kind==="same")c.same++;else if(cmp.kind==="new")c.fresh++;else if(excused)c.excused++;else c.down++;
     if(pr)c.pr++;
     if(hit!==null){c.goals++;if(hit)c.hit++;}
-    items.push({name,cur,prev,cmp,pr,hit});
+    items.push({name,cur,prev,cmp,pr,hit,pos,excused});
   });
   const prevSame=older.find(l=>l.dayId===log.dayId&&l.gym===log.gym)||older.find(l=>l.dayId===log.dayId);
   const vol=sessionVolume(log),pv=prevSame?sessionVolume(prevSame):0;
@@ -2239,6 +2290,7 @@ function showSummary(log){
     const pieces=[];
     if(s.c.same)pieces.push(`manteve em ${s.c.same}`);
     if(s.c.down)pieces.push(`ficou abaixo da última vez em ${s.c.down}`);
+    if(s.c.excused)pieces.push(`ficou abaixo em ${s.c.excused} por ter vindo mais tarde na ordem (queda esperada)`);
     sub=`Você ${pieces.join(" e ")}. Acontece — a meta de hoje continua valendo no próximo treino.`;
   }
   const extra=[];
@@ -2257,9 +2309,10 @@ function showSummary(log){
   };
   const list=s.items.map(it=>{
     const [cls,txt]=tagFor(it.cmp);
-    const tags=(it.pr?`<span class="sum-tag up">🏆 recorde</span>`:"")+(it.hit===true?`<span class="sum-tag up">🎯 meta batida</span>`:it.hit===false?`<span class="sum-tag same">🎯 meta não batida</span>`:"");
+    const ordTxt=it.pos&&it.pos.now&&it.pos.prev&&it.pos.now!==it.pos.prev?` · ordem: ${it.pos.prev}º → ${it.pos.now}º`:(it.pos&&it.pos.now?` · ${it.pos.now}º no treino`:"");
+    const tags=(it.excused?`<span class="sum-tag same">📍 queda esperada: veio mais tarde</span>`:"")+(it.pr?`<span class="sum-tag up">🏆 recorde</span>`:"")+(it.hit===true?`<span class="sum-tag up">🎯 meta batida</span>`:it.hit===false?`<span class="sum-tag same">🎯 meta não batida</span>`:"");
     return `<div class="sum-item"><div class="sum-head"><b>${esc(it.name)}</b><span class="sum-tag ${cls}">${esc(txt)}</span></div>
-      <div class="muted tiny">Neste treino: ${esc(setsLine(it.cur))}${it.prev?` · antes: ${esc(setsLine(it.prev.stats))}${it.prev.other?" (outra academia)":""}`:""}</div>
+      <div class="muted tiny">Neste treino: ${esc(setsLine(it.cur))}${it.prev?` · antes: ${esc(setsLine(it.prev.stats))}${it.prev.other?" (outra academia)":""}`:""}${esc(ordTxt)}</div>
       ${tags?`<div class="sum-tags">${tags}</div>`:""}</div>`;
   }).join("");
   $("sumBody").innerHTML=`
@@ -2944,7 +2997,7 @@ function exerciseSessions(name){
   const out=[];
   [...logs].reverse().forEach(l=>{
     const st=exStats(l.rows.filter(r=>r.exercise===name));
-    if(st&&st.top>0)out.push({date:l.date,top:st.top,reps:Math.max(...st.repsList),e1:st.e1rm});
+    if(st&&st.top>0)out.push({date:l.date,top:st.top,reps:Math.max(...st.repsList),e1:st.e1rm,pos:logPos(l,name)});
   });
   return out;
 }
@@ -2977,7 +3030,11 @@ function renderStalled(){
   loggedLoadedExercises().forEach(name=>{
     const h=exerciseSessions(name);if(h.length<4)return;
     const maxE1=Math.max(...h.map(x=>x.e1)),peak=h.findIndex(x=>x.e1>=maxE1*0.995);
-    const stuck=h.length-1-peak;
+    let stuck=0;
+    for(let k=peak+1;k<h.length;k++){
+      if(h[k].pos&&h[peak].pos&&h[k].pos-h[peak].pos>=2)continue; // veio mais tarde na ordem: não conta como estagnação
+      stuck++;
+    }
     const last=new Date(h[h.length-1].date).getTime();
     if(stuck>=3&&Date.now()-last<=45*86400000)items.push({name,stuck,best:h[peak]});
   });
