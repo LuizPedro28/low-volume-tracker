@@ -450,6 +450,12 @@ details.fold>summary b{font-size:14px}
 .ex.ss{border-left:3px solid var(--accent)}
 .ss-badge,.swap-badge{margin-left:6px;color:var(--accent)}
 .picker-head{font-family:var(--font-display);font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:10px 0 2px}
+.le-head,.le-row{display:grid;grid-template-columns:34px 1fr 1fr 56px 38px;gap:6px;align-items:center}
+.le-head{margin-top:14px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.le-group{margin-top:12px}
+.le-row{padding:5px 0;border-bottom:1px solid var(--line)}
+.le-row input{width:100%;min-width:0;background:var(--surface-2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px;font-size:13px}
+.forgot{border-color:var(--danger);margin-bottom:12px}
 .seg{display:flex;gap:6px;margin-top:10px}
 .seg button{flex:1;font-size:12px;padding:10px 6px}
 .seg button.on{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#1a1408;border-color:transparent;font-weight:600}
@@ -490,6 +496,8 @@ details.fold>summary b{font-size:14px}
 <main>
 
 <section id="treino" class="view active">
+  <div id="forgotBar"></div>
+  <div id="deloadBar"></div>
   <div class="day-rail" id="dayRail"></div>
   <div class="hero">
     <span class="rest-badge" id="restBadge" style="display:none">Dia de descanso</span>
@@ -547,6 +555,7 @@ details.fold>summary b{font-size:14px}
   </div>
   <div class="card" id="weekCard">
     <h2>📤 Resumo semanal</h2>
+    <label class="block">Meta de treinos por semana<input id="weekGoalInp" class="field-input" type="number" min="1" max="14" inputmode="numeric" onchange="saveWeekGoal()"></label>
     <label>Período<select id="weekSel" class="field-input" onchange="renderWeekly()"><option value="cur">Semana atual (segunda até hoje)</option><option value="7d">Últimos 7 dias</option><option value="prev">Semana passada</option></select></label>
     <textarea id="weekText" class="field-input" rows="14" readonly aria-label="Resumo semanal em texto" style="margin-top:10px;font-family:inherit;line-height:1.5"></textarea>
     <div class="actions"><button type="button" class="primary" onclick="copyWeekly()">📋 Copiar texto</button><button type="button" onclick="shareWeekly()">📤 Compartilhar</button></div>
@@ -690,6 +699,17 @@ details.fold>summary b{font-size:14px}
       <button type="button" class="danger" onclick="resetAll()">🗑 Apagar todos os dados</button>
     </div>
   </div>
+  <div class="card" id="restCard">
+    <h2>⏱ Descanso e deload</h2>
+    <label class="de-rest"><input type="checkbox" id="autoRestChk" onchange="saveRestPrefs()"> Descanso automático por tipo de exercício</label>
+    <div class="grid-2 block">
+      <label>Pesado (até 8 reps), em segundos<input id="restHeavy" class="field-input" type="number" min="30" max="600" inputmode="numeric" onchange="saveRestPrefs()"></label>
+      <label>Leve (13 reps ou mais), em segundos<input id="restLight" class="field-input" type="number" min="30" max="600" inputmode="numeric" onchange="saveRestPrefs()"></label>
+    </div>
+    <p class="muted tiny">Exercícios de 9 a 12 reps usam o timer padrão. A faixa de reps usada é a do exercício.</p>
+    <label class="de-rest" style="margin-top:12px"><input type="checkbox" id="deloadChk" onchange="saveRestPrefs()"> Modo deload (semana leve)</label>
+    <p class="muted tiny">Com o deload ligado, a meta de cada exercício vira ~10% menos carga que a última vez, sem subir. Desligue quando a semana leve acabar.</p>
+  </div>
   <div class="card" id="backupCard">
     <h2>Backup do progresso</h2>
     <p class="muted">Salva tudo em um único arquivo: histórico de treinos, metas, planos, faixas de repetição e preferências. Serve para trocar de celular ou para ter uma cópia de segurança.</p>
@@ -795,6 +815,28 @@ details.fold>summary b{font-size:14px}
     <div id="mrPreview" class="info-item" style="margin-top:12px"></div>
     <button type="button" class="primary full" onclick="createMr()">Criar Muscle Round</button>
     <p class="muted tiny" style="margin-top:8px">A carga é uma estimativa a partir do seu histórico. Mude à vontade: o app usa o que você registrar para ajustar da próxima vez.</p>
+  </div>
+</div>
+
+<div class="modal" id="logEditModal">
+  <div class="modalbox">
+    <div class="row between"><h2>✏ Editar treino</h2><button type="button" class="icon-btn" onclick="closeM('logEditModal')" aria-label="Fechar">✕</button></div>
+    <div class="grid-2">
+      <label>Nome<input id="leName" class="field-input" type="text" maxlength="60"></label>
+      <label>Data e hora<input id="leWhen" class="field-input" type="datetime-local"></label>
+    </div>
+    <div class="grid-2 block">
+      <label>Duração (minutos)<input id="leDur" class="field-input" type="number" min="0" max="1440" inputmode="numeric" placeholder="vazio = não registrada"></label>
+      <label>Academia<input id="leGym" class="field-input" type="text" maxlength="40"></label>
+    </div>
+    <div class="grid-2 block">
+      <label>Nota do treino (0 a 5)<input id="leRate" class="field-input" type="number" min="0" max="5" inputmode="numeric"></label>
+      <label>Observação<input id="leNote" class="field-input" type="text" maxlength="200"></label>
+    </div>
+    <div class="le-head muted tiny"><span>Série</span><span>Carga</span><span>Reps</span><span>RIR</span><span></span></div>
+    <div id="leRows"></div>
+    <button type="button" class="primary full" onclick="saveLogEdit()">Salvar alterações</button>
+    <button type="button" class="danger full" onclick="deleteLogEdit()">🗑 Apagar este treino</button>
   </div>
 </div>
 
@@ -1196,7 +1238,7 @@ function showView(id,btn){
   if(id==="analise")renderInsights();
   if(id==="exercicios")renderLibrary();
   if(id==="config")markThemeActive();
-  if(id==="config")renderBackupCard();
+  if(id==="config"){renderBackupCard();fillRestPrefs();}
   if(id==="historico")renderStats();
 }
 function closeM(id){$(id).classList.remove("open");}
@@ -1465,6 +1507,7 @@ function markUnavailable(i){
   touchWorkout();renderTreino();toast("Exercício registrado como não realizado.");
 }
 
+let finishAt=0;
 function finishSession(){
   const d=curDay();
   if(!d||d.rest){toast("Hoje é dia de descanso.");return;}
@@ -1492,18 +1535,19 @@ function finishSession(){
   let durationSec=null,startedAt=null;
   if(sess){
     const now=Date.now(),end=(now-(sess.last||sess.start)<=30*60e3)?now:sess.last;
-    durationSec=Math.max(0,Math.round((end-sess.start)/1000));startedAt=sess.start;
+    durationSec=Math.max(0,Math.round(((sess.paused?Math.min(end,sess.pausedAt||end):end)-sess.start-(sess.pausedMs||0))/1000));startedAt=sess.start;
   }
   // ordem real em que os exercícios foram feitos (pela 1ª série concluída; sem carimbo, vale a ordem do plano)
   const fa=draft._firstAt||{},names=[...new Set(rowsOut.map(r=>r.exercise))];
   const idxOf=n=>d.ex.findIndex(e=>e[0]===n);
   names.sort((a,b)=>{const ta=fa[idxOf(a)],tb=fa[idxOf(b)];if(ta!==undefined&&tb!==undefined&&ta!==tb)return ta-tb;if(ta!==undefined&&tb===undefined)return -1;if(ta===undefined&&tb!==undefined)return 1;return idxOf(a)-idxOf(b);});
   const order={};names.forEach((n,k)=>{order[n]=k+1;});
-  logs.unshift({date:new Date().toISOString(),dayId:d.id,name:d.name,order,orderN:names.length,rows:rowsOut,unavailableExercises:unavailable,gym:currentGym||null,rating:currentRating||0,durationSec,startedAt,goals});
+  logs.unshift({date:new Date(finishAt||Date.now()).toISOString(),dayId:d.id,name:d.name,order,orderN:names.length,rows:rowsOut,unavailableExercises:unavailable,gym:currentGym||null,rating:currentRating||0,durationSec,startedAt,goals});
   localStorage.removeItem(draftKey());
   localStorage.removeItem(warmKey());
   localStorage.removeItem(sessKey());
   restoreSwaps(d.id);
+  finishAt=0;logs.sort((a,b)=>new Date(b.date)-new Date(a.date));
   currentRating=0;
   saveAll();
   renderTreino();
@@ -1589,6 +1633,7 @@ function progressionFor(name,range){
       else out.orderAdj="fresh";
     }
   }
+  if(settings.deload&&top>0){out.mode="deload";out.targetKg=loadRound(top*0.9);out.targetReps=minReps;delete out.deltaKg;delete out.extraKg;delete out.orderAdj;}
   return out;
 }
 function goalText(pg){
@@ -1599,6 +1644,7 @@ function goalText(pg){
   }
   const base=pg.targetKg?`${fmtLoad(pg.targetKg)} ${u} × `:"";
   if(pg.mode==="keep")return `${base}${pg.targetReps} reps (repita o desempenho)`;
+  if(pg.mode==="deload")return `${base}${pg.targetReps} reps (deload: −10% de carga, pare 2–3 reps antes da falha)`;
   if(pg.mode==="reps"){
     const n=pg.targetReps-pg.last.minReps;
     return `${base}${pg.targetReps} reps (+${n} rep${n>1?"s":""})`;
@@ -2320,7 +2366,8 @@ function readSession(){
   try{
     const s=JSON.parse(localStorage.getItem(sessKey())||"null");
     if(!s||!s.manual||!s.start)return null;                       // sessões antigas (início automático) são ignoradas
-    if(Date.now()-(s.last||s.start)>6*3600e3)return null;         // 6 h sem atividade = esquecida
+    if(s.paused){if(Date.now()-(s.pausedAt||s.last||s.start)>24*3600e3)return null;}
+    else if(Date.now()-(s.last||s.start)>6*3600e3)return null;    // 6 h sem atividade = esquecida
     return s;
   }catch(e){return null;}
 }
@@ -2333,7 +2380,15 @@ function touchWorkout(){
     if(Date.now()-startHintAt>10*60e3){startHintAt=Date.now();toast("⏱ O tempo não está contando. Toque em ▶ Iniciar treino para registrar a duração.");}
     return;
   }
-  localStorage.setItem(sessKey(),JSON.stringify({start:s.start,last:Date.now(),manual:true}));
+  if(s.paused){s.pausedMs=(s.pausedMs||0)+(Date.now()-(s.pausedAt||Date.now()));s.paused=false;s.pausedAt=0;toast("▶ Cronômetro retomado.");}
+  localStorage.setItem(sessKey(),JSON.stringify({...s,last:Date.now(),manual:true}));
+}
+function sessActive(s){const end=s.paused?(s.pausedAt||Date.now()):Date.now();return Math.max(0,end-s.start-(s.pausedMs||0));}
+function pauseWorkout(){
+  const s=readSession();if(!s)return;
+  if(s.paused){localStorage.setItem(sessKey(),JSON.stringify({...s,paused:false,pausedAt:0,pausedMs:(s.pausedMs||0)+(Date.now()-(s.pausedAt||Date.now())),last:Date.now()}));toast("▶ Cronômetro retomado.");}
+  else{localStorage.setItem(sessKey(),JSON.stringify({...s,paused:true,pausedAt:Date.now()}));toast("⏸ Cronômetro pausado.");}
+  renderSessionBar();
 }
 function startWorkout(){
   const d=curDay();if(!d||d.rest)return;
@@ -2354,7 +2409,7 @@ function renderSessionBar(){
   if(!d||(d.rest&&!(d.ex&&d.ex.length))){box.style.display="none";sessionBarHtml="";return;}
   const s=readSession();
   const html=s
-    ? `<div class="session-run"><span class="session-dot"></span><div><b>Treino em andamento</b><div class="muted tiny">⏱ ${fmtDuration((Date.now()-s.start)/1000)} · iniciado às ${new Date(s.start).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</div></div><button type="button" class="ghost" onclick="resetWorkoutTimer()">Zerar</button></div>`
+    ? `<div class="session-run"><span class="session-dot"></span><div><b>Treino em andamento</b><div class="muted tiny">⏱ ${fmtDuration(sessActive(s)/1000)}${s.paused?" · pausado":""} · iniciado às ${new Date(s.start).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</div></div><button type="button" class="ghost" onclick="pauseWorkout()">${s.paused?"▶ Retomar":"⏸ Pausar"}</button><button type="button" class="ghost" onclick="resetWorkoutTimer()">Zerar</button></div>`
     : `<button type="button" class="primary start-btn" onclick="startWorkout()">▶ Iniciar treino</button><div class="muted tiny" style="margin-top:6px">O tempo só conta depois que você tocar aqui.</div>`;
   box.style.display="block";
   if(html!==sessionBarHtml){box.innerHTML=html;sessionBarHtml=html;}
@@ -2440,6 +2495,7 @@ function buildSummary(log){
   return {items,c,vol,volPct:pv>0?(vol-pv)/pv*100:null,sets:log.rows.length};
 }
 function showSummary(log){
+  lastSummaryLog=log;
   const s=buildSummary(log),u=settings.unit;
   const dateTxt=new Date(log.date).toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"2-digit"});
   const ups=s.c.load+s.c.reps,compared=s.items.length-s.c.fresh;
@@ -2492,12 +2548,13 @@ function showSummary(log){
     <div class="sum-verdict"><div class="sum-headline">${esc(head)}</div><div class="muted">${esc(sub)}</div>${extra.length?`<div class="sum-extra">${esc(extra.join(" · "))}</div>`:""}</div>
     ${list}
     <p class="muted tiny" style="margin:12px 0 0">Comparado com a última vez de cada exercício (na mesma academia, quando houver). Progresso = mais carga, ou mesma carga com mais repetições por série.</p>
-    <div class="actions"><button type="button" class="primary" onclick="closeM('summaryModal')">Fechar</button><button type="button" onclick="closeM('summaryModal');showView('historico')">Ver histórico</button></div>`;
+    <div class="actions"><button type="button" class="primary" onclick="closeM('summaryModal')">Fechar</button><button type="button" onclick="copySummaryText()">📋 Copiar resumo</button><button type="button" onclick="closeM('summaryModal');showView('historico')">Ver histórico</button></div>`;
   $("summaryModal").classList.add("open");
   $("summaryModal").scrollTop=0;
 }
 $("hist").addEventListener("click",e=>{
-  const t=e.target.closest('[data-action="summary"]');if(!t)return;
+  const t=e.target.closest('[data-action="summary"],[data-action="edit-log"]');if(!t)return;
+  if(t.dataset.action==="edit-log"){openLogEditor(t.dataset.date);return;}
   const l=logs.find(x=>x.date===t.dataset.date);
   if(l)showSummary(l);
 });
@@ -2800,10 +2857,21 @@ function toggleSuperset(i){
   saveAll();renderTreino();toast(`Superset: ${e[0]} + ${n[0]}. Depois do primeiro, descanso de 15 s.`);
 }
 /* descanso depois de uma série: curto no 1º exercício do superset */
+function autoRestSecs(e){
+  if(!settings.autoRest)return null;
+  const rg=String(effectiveRepRange(e[0],e[1]));
+  if(/\d\s*s\b/i.test(rg))return null;
+  const n=(rg.match(/\d+/g)||[]).map(Number);if(!n.length)return null;
+  const hi=Math.max(...n);
+  if(hi<=8)return clampI(settings.restHeavy,30,600,180);
+  if(hi>=13)return clampI(settings.restLight,30,600,75);
+  return null;
+}
 function restFor(i){
   const d=curDay(),e=d&&d.ex[i];if(!e)return timerDuration;
   const p=supersetPartner(e[0]);
   if(p){const j=d.ex.findIndex(x=>x[0]===p);if(j>i)return 15;}
+  const ar=autoRestSecs(e);if(ar)return ar;
   return timerDuration;
 }
 function clampI(v,lo,hi,d){v=Math.round(+v);return isFinite(v)&&v>0?Math.max(lo,Math.min(hi,v)):d;}
@@ -2959,6 +3027,164 @@ function focusTechNote(e){
   return h;
 }
 
+/* ---------- editar treino salvo ---------- */
+let leOrig=null,leDraft=null,lastSummaryLog=null;
+function pad2(n){return String(n).padStart(2,"0");}
+function toLocalInput(iso){const d=new Date(iso);return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;}
+function openLogEditor(iso){
+  const l=logs.find(x=>x.date===iso);if(!l)return;
+  leOrig=iso;leDraft=JSON.parse(JSON.stringify(l));
+  $("leName").value=l.name||"";$("leWhen").value=toLocalInput(l.date);
+  $("leDur").value=l.durationSec!=null?Math.round(l.durationSec/60):"";
+  $("leGym").value=l.gym||"";$("leRate").value=l.rating||0;$("leNote").value=l.note||"";
+  renderLeRows();
+  $("logEditModal").classList.add("open");$("logEditModal").scrollTop=0;
+}
+function leSync(){
+  document.querySelectorAll("#leRows .le-row").forEach(r=>{
+    const x=leDraft.rows[+r.dataset.i];if(!x)return;
+    x.kg=+String(r.querySelector(".lk").value).replace(",",".")||0;
+    x.reps=+r.querySelector(".lr").value||0;
+    const rv=r.querySelector(".li").value;if(rv!=="")x.rir=+rv;
+  });
+}
+function renderLeRows(){
+  const groups=[],idx={};
+  leDraft.rows.forEach((r,i)=>{if(!(r.exercise in idx)){idx[r.exercise]=groups.length;groups.push({name:r.exercise,items:[]});}groups[idx[r.exercise]].items.push(i);});
+  $("leRows").innerHTML=groups.map(g=>`<div class="le-group"><div class="row between"><b>${esc(g.name)}</b><button type="button" class="ghost" style="font-size:11px;padding:4px 8px" data-g="${g.items[g.items.length-1]}" onclick="leAddRow(+this.dataset.g)">+ série</button></div>${g.items.map(i=>{const r=leDraft.rows[i];return `<div class="le-row" data-i="${i}"><span class="set-index xtag">${r.tech?esc(TECH_LABEL[r.tech]||""):r.set}</span><input class="lk" type="number" step=".5" inputmode="decimal" value="${esc(r.kg)}" aria-label="Carga"><input class="lr" type="number" inputmode="numeric" value="${esc(r.reps)}" aria-label="Repetições"><input class="li" type="number" min="0" max="5" value="${esc(r.rir)}" aria-label="RIR"><button type="button" class="icon-btn" onclick="leRemoveRow(${i})" aria-label="Remover série">✕</button></div>`;}).join("")}</div>`).join("");
+}
+function leAddRow(i){leSync();const src=leDraft.rows[i];if(!src)return;leDraft.rows.splice(i+1,0,{...src,set:(src.set||0)+1});renderLeRows();}
+function leRemoveRow(i){leSync();leDraft.rows.splice(i,1);renderLeRows();}
+function refreshLogViews(){
+  [renderHistory,renderCalendar,renderOverview,renderStalled,renderWeekly,renderTreino].forEach(f=>{try{f();}catch(e){console.warn("refresh",e);}});
+}
+function saveLogEdit(){
+  const l=logs.find(x=>x.date===leOrig);if(!l){closeM("logEditModal");return;}
+  leSync();
+  const when=new Date($("leWhen").value);
+  if(isNaN(when)){toast("Data e hora inválidas.");return;}
+  if(when.getTime()>Date.now()+60e3){toast("A data não pode estar no futuro.");return;}
+  const rows=leDraft.rows;
+  if(!rows.length){toast("O treino precisa de ao menos 1 série. Para remover tudo, use Apagar treino.");return;}
+  if(rows.some(r=>!(r.kg>=0&&r.kg<=1000)||!(r.reps>=0&&r.reps<=1000))){toast("Há carga ou repetições inválidas.");return;}
+  const dm=$("leDur").value;
+  const durationSec=dm===""?null:Math.round(+dm*60);
+  if(durationSec!==null&&!(durationSec>=0&&durationSec<=24*3600)){toast("Duração inválida (máximo 24 h).");return;}
+  const cnt={};rows.forEach(r=>{cnt[r.exercise]=(cnt[r.exercise]||0)+1;r.set=cnt[r.exercise];});
+  const present=new Set(rows.map(r=>r.exercise));
+  const order=l.order?Object.fromEntries(Object.entries(l.order).filter(([k])=>present.has(k))):null;
+  Object.assign(l,{name:($("leName").value||"").trim()||l.name,date:when.toISOString(),gym:$("leGym").value.trim()||null,rating:Math.max(0,Math.min(5,Math.round(+$("leRate").value||0))),note:$("leNote").value.trim(),durationSec,rows,uid:l.uid||leOrig,rev:(l.rev||0)+1});
+  if(order){l.order=order;l.orderN=Object.keys(order).length;}
+  if(durationSec===null)delete l.startedAt;
+  if(!l.note)delete l.note;
+  logs.sort((a,b)=>new Date(b.date)-new Date(a.date));
+  saveAll();closeM("logEditModal");refreshLogViews();toast("Treino atualizado.");
+}
+function deleteLogEdit(){
+  const l=logs.find(x=>x.date===leOrig);if(!l)return;
+  if(!confirm(`Apagar o treino "${l.name}" de ${new Date(l.date).toLocaleDateString("pt-BR")}? Isso não pode ser desfeito.`))return;
+  try{const del=JSON.parse(localStorage.getItem("lvt_deleted")||"[]");del.push(l.uid||l.date);localStorage.setItem("lvt_deleted",JSON.stringify(del.slice(-200)));}catch(e){}
+  logs=logs.filter(x=>x.date!==leOrig);
+  saveAll();closeM("logEditModal");refreshLogViews();toast("Treino apagado.");
+}
+function copySummaryText(){
+  const log=lastSummaryLog;if(!log)return;
+  const u=settings.unit,sm=buildSummary(log);
+  const vol=Math.round(sessionVolume(log)).toLocaleString("pt-BR");
+  const L=[`🏁 ${log.name} — ${new Date(log.date).toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"2-digit"})}`];
+  L.push(`${log.durationSec!=null?`⏱ ${fmtDurWk(log.durationSec)} · `:""}🔁 ${log.rows.length} séries · 📦 ${vol} ${u}`);
+  const ups=sm.c.load+sm.c.reps,cmp=sm.items.length-sm.c.fresh;
+  if(cmp>0)L.push(`📈 Progresso em ${ups} de ${cmp} exercícios comparados`);
+  L.push("");
+  [...new Set(log.rows.map(r=>r.exercise))].forEach(n=>{
+    const rs=log.rows.filter(r=>r.exercise===n&&!r.tech);
+    if(rs.length){const top=Math.max(...rs.map(r=>r.kg||0)),tr=rs.filter(r=>(r.kg||0)>=top).map(r=>r.reps);L.push(`• ${n}: ${top>0?fmtLoad(top)+" "+u+" × ":""}${tr.join(" · ")}`);}
+    const tc=log.rows.filter(r=>r.exercise===n&&r.tech).length;
+    if(tc)L.push(`   ⚡ +${tc} série(s) de técnica`);
+  });
+  if(log.note)L.push("",`📝 ${log.note}`);
+  L.push("","— LV Tracker");
+  const t=L.join("\n");
+  const done=()=>toast("Resumo copiado.");
+  if(navigator.share&&/Android|iPhone|iPad/i.test(navigator.userAgent)&&false){}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,()=>toast("Não consegui copiar."));
+  else{const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done();}catch(e){toast("Não consegui copiar.");}ta.remove();}
+}
+
+/* ---------- treino esquecido, deload, descanso ---------- */
+function findForgotten(){
+  const out=[];
+  plan.forEach(d=>{
+    let dr=null;try{dr=JSON.parse(localStorage.getItem("draft_"+d.id)||"null");}catch(e){}
+    if(!dr)return;
+    let done=0;
+    d.ex.forEach((e,i)=>{done+=(dr[i]||[]).filter(v=>v&&v.done).length+((dr._x||{})[i]||[]).filter(v=>v&&v.done).length;});
+    if(!done)return;
+    let sess=null;try{sess=JSON.parse(localStorage.getItem("lvt_sess_"+d.id)||"null");}catch(e){}
+    const stamps=Object.values(dr._firstAt||{}).map(Number).filter(Boolean);
+    const last=Math.max((sess&&sess.last)||0,...stamps,0);
+    if(!last)return;
+    if(Date.now()-last>6*3600e3)out.push({day:d,done,last});
+  });
+  return out.sort((a,b)=>b.last-a.last);
+}
+function renderForgot(){
+  const box=$("forgotBar"),db=$("deloadBar");
+  if(db)db.innerHTML=settings.deload?`<div class="info-item" style="margin-bottom:10px">🛌 <b>Modo deload ligado:</b> metas com ~10% menos carga, sem subir. Pare 2–3 reps antes da falha. <button type="button" class="ghost" style="font-size:12px;padding:4px 10px;margin-left:6px" onclick="toggleDeload(false)">Desligar</button></div>`:"";
+  if(!box)return;
+  const f=findForgotten()[0];
+  if(!f){box.innerHTML="";return;}
+  const when=new Date(f.last).toLocaleString("pt-BR",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+  box.innerHTML=`<div class="card forgot"><b>⚠ Treino não finalizado</b><p class="muted" style="margin:4px 0 8px">${esc(f.day.name)}: ${f.done} série(s) marcada(s), última atividade em ${esc(when)}. Finalize para guardar no histórico com a data e a duração reais, ou descarte.</p><div class="actions"><button type="button" class="primary" data-d="${esc(f.day.id)}" onclick="finishForgotten(this.dataset.d)">Finalizar agora</button><button type="button" class="danger" data-d="${esc(f.day.id)}" onclick="discardForgotten(this.dataset.d)">Descartar</button></div></div>`;
+}
+function finishForgotten(id){
+  const f=findForgotten().find(x=>x.day.id===id);if(!f)return;
+  selectDay(id);
+  finishAt=f.last;
+  try{finishSession();}finally{finishAt=0;}
+  renderForgot();
+}
+function discardForgotten(id){
+  if(!confirm("Descartar as séries desse treino não finalizado? Elas não vão para o histórico."))return;
+  ["draft_","lvt_sess_","warm_"].forEach(k=>localStorage.removeItem(k+id));
+  if(currentDay===id)renderTreino();
+  renderForgot();toast("Treino não finalizado descartado.");
+}
+function toggleDeload(v){settings.deload=!!v;saveAll();fillRestPrefs();renderTreino();toast(v?"Modo deload ligado.":"Modo deload desligado.");}
+function fillRestPrefs(){
+  if(!$("autoRestChk"))return;
+  $("autoRestChk").checked=!!settings.autoRest;
+  $("restHeavy").value=clampI(settings.restHeavy,30,600,180);
+  $("restLight").value=clampI(settings.restLight,30,600,75);
+  $("deloadChk").checked=!!settings.deload;
+}
+function saveRestPrefs(){
+  settings.autoRest=$("autoRestChk").checked;
+  settings.restHeavy=clampI($("restHeavy").value,30,600,180);
+  settings.restLight=clampI($("restLight").value,30,600,75);
+  settings.deload=$("deloadChk").checked;
+  saveAll();renderTreino();toast("Preferências de descanso salvas.");
+}
+function importBodyTrackWeights(){
+  try{
+    const r=JSON.parse(localStorage.getItem("bodytrack:v1")||"null");
+    if(!r||!Array.isArray(r.weights))return 0;
+    const have=new Set(bodyLog.map(e=>e.date));let n=0;
+    r.weights.forEach(w=>{if(w&&/^\d{4}-\d{2}-\d{2}$/.test(w.date)&&+w.weightKg>=20&&+w.weightKg<=400&&!have.has(w.date)){bodyLog.push({date:w.date,kg:Math.round(+w.weightKg*10)/10});have.add(w.date);n++;}});
+    if(n){bodyLog.sort((a,b)=>a.date.localeCompare(b.date));saveBodyLog();}
+    return n;
+  }catch(e){return 0;}
+}
+function lvtImportBT(){
+  const n=importBodyTrackWeights();
+  if(n){try{syncWeightSetting();renderBodyCard();}catch(e){}toast(`⚖️ ${n} peso(s) trazido(s) do BodyTrack.`);}
+  return n;
+}
+function weekGoal(){return clampI(settings.weekGoal,1,14,0)||Math.max(1,plan.filter(d=>!d.rest&&d.ex&&d.ex.length).length);}
+function weekCount(offset){const [a]=weekRange("cur"),st=new Date(a.getTime()-offset*7*864e5);return logsBetween(st,new Date(st.getTime()+7*864e5)).length;}
+function weekStreak(goal){let st=weekCount(0)>=goal?1:0;for(let k=1;k<260;k++){if(weekCount(k)>=goal)st++;else break;}return st;}
+function saveWeekGoal(){settings.weekGoal=clampI($("weekGoalInp").value,1,14,0);saveAll();renderWeekly();}
+
 /* ---------- troca rápida só de hoje ---------- */
 function swapKey(dayId){return "lvt_swap_"+dayId;}
 function readSwaps(dayId){try{return JSON.parse(localStorage.getItem(swapKey(dayId))||"{}")||{};}catch(e){return {};}}
@@ -3056,6 +3282,7 @@ function weeklyText(mode){
   L.push(`🔁 Séries: ${sets} · 📦 Volume: ${nf(vol)} ${u}`);
   const rated=ls.filter(l=>l.rating>0);
   if(rated.length)L.push(`⭐ Nota média: ${fmtLoad(Math.round(rated.reduce((n,l)=>n+l.rating,0)/rated.length*10)/10)}/5`);
+  {const goal=weekGoal(),stk=weekStreak(goal);L.push(`🎯 Meta: ${ls.length}/${goal} treinos${stk>=2?` · 🔥 ${stk} semanas seguidas batendo a meta`:""}`);}
   L.push("","📆 Treinos:");
   ls.forEach(l=>L.push(`• ${new Date(l.date).toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"2-digit"})} — ${l.name}${l.durationSec?` (${fmtDurWk(l.durationSec)})`:""}`));
   const std=(l,n)=>l.rows.filter(r=>r.exercise===n&&!r.tech);
@@ -3089,7 +3316,7 @@ function weeklyText(mode){
   L.push("","— LV Tracker");
   return L.join("\n");
 }
-function renderWeekly(){const el=$("weekText"),sel=$("weekSel");if(!el||!sel)return;el.value=weeklyText(sel.value);}
+function renderWeekly(){const el=$("weekText"),sel=$("weekSel");if(!el||!sel)return;if($("weekGoalInp")&&document.activeElement!==$("weekGoalInp"))$("weekGoalInp").value=weekGoal();el.value=weeklyText(sel.value);}
 function copyWeekly(){
   const ta=$("weekText"),t=ta.value;
   const done=()=>toast("Resumo copiado. É só colar no WhatsApp.");
@@ -3299,8 +3526,9 @@ function renderHistory(){
         ${stars?`<span class="badge">${stars}</span>`:""}
         ${l.durationSec!=null?`<span class="badge">⏱ ${fmtDuration(l.durationSec)}</span>`:""}
         <button type="button" class="ghost" style="font-size:12px;padding:5px 10px" data-action="summary" data-date="${esc(l.date)}">📊 Ver resumo</button>
+        <button type="button" class="ghost" style="font-size:12px;padding:5px 10px" data-action="edit-log" data-date="${esc(l.date)}">✏ Editar</button>
       </div>
-      <p class="muted" style="margin:0 0 8px">${l.rows.length} séries registradas${l.unavailableExercises?.length?` • ${l.unavailableExercises.length} exercício(s) não realizado(s)`:""}</p>
+      ${l.note?`<p class="muted" style="margin:0 0 6px">📝 ${esc(l.note)}</p>`:""}<p class="muted" style="margin:0 0 8px">${l.rows.length} séries registradas${l.unavailableExercises?.length?` • ${l.unavailableExercises.length} exercício(s) não realizado(s)`:""}</p>
       ${l.unavailableExercises?.length?`<div class="log-rows" style="margin-bottom:8px">${l.unavailableExercises.map(x=>`<div class="log-row"><span>⚠ ${esc(x.exercise)}</span><span class="muted">${esc(x.reason)}</span></div>`).join("")}</div>`:""}
       <div class="log-rows">${l.rows.map(r=>`<div class="log-row"><span>${r.tech?`<span class="x-chip">${esc(TECH_LABEL[r.tech]||r.tech)}</span> `:""}${esc(r.exercise)}</span><span>${r.kg||"—"} ${esc(settings.unit)} × ${r.reps||"—"} <span class="muted">RIR ${r.rir}</span></span></div>`).join("")}</div>
     </div>`;
@@ -3490,7 +3718,7 @@ function renderCalendar(){
         <div class="row wrap" style="gap:6px;margin:4px 0">${l.gym?`<span class="badge">📍 ${esc(l.gym)}</span>`:""}${l.durationSec!=null?`<span class="badge">⏱ ${fmtDuration(l.durationSec)}</span>`:""}${l.rating?`<span class="badge">${"⭐".repeat(l.rating)}</span>`:""}</div>
         <span class="muted tiny">${l.rows.length} séries · volume ${Math.round(sessionVolume(l)).toLocaleString("pt-BR")} ${esc(settings.unit)}</span>
         <div class="muted tiny" style="margin-top:4px">${esc(names.join(" • "))}</div>
-        <button type="button" class="ghost" style="font-size:12px;padding:5px 10px;margin-top:8px" onclick="showSummaryByDate('${esc(l.date)}')">📊 Ver resumo</button></div>`;
+        <button type="button" class="ghost" style="font-size:12px;padding:5px 10px;margin-top:8px" onclick="showSummaryByDate('${esc(l.date)}')">📊 Ver resumo</button> <button type="button" class="ghost" style="font-size:12px;padding:5px 10px;margin-top:8px" onclick="openLogEditor('${esc(l.date)}')">✏ Editar</button></div>`;
     }).join(""):`<p class="muted" style="margin:6px 0 0">${calSel>todayK?"Esse dia ainda não chegou.":"Nenhum treino registrado neste dia."}</p>`)+`</div>`;
   }else dayEl.innerHTML="";
   // números do mês
@@ -3845,6 +4073,12 @@ function foldCards(){
 }
 foldCards();
 if(cleanupSwaps())renderTreino();
+{const _rt=renderTreino;renderTreino=function(){_rt();try{renderForgot();}catch(e){console.warn("forgot",e);}};}
+fillRestPrefs();
+lvtImportBT();
+window.addEventListener("focus",lvtImportBT);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){lvtImportBT();try{renderForgot();}catch(e){}}});
+window.addEventListener("storage",ev=>{if(ev.key==="bodytrack:v1")lvtImportBT();});
 
 /* ---------- delegação de eventos ---------- */
 $("list").addEventListener("click",e=>{
