@@ -438,6 +438,9 @@ details.fold>*:not(summary){margin-left:18px;margin-right:18px}
 details.fold>*:last-child{margin-bottom:16px}
 details.fold>summary b{font-size:14px}
 @media(max-width:560px){.exercise-top{flex-direction:row}.exercise-top>div{min-width:0}.guide-btn{padding:6px 10px;font-size:11px}}
+.seg{display:flex;gap:6px;margin-top:10px}
+.seg button{flex:1;font-size:12px;padding:10px 6px}
+.seg button.on{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#1a1408;border-color:transparent;font-weight:600}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .chip{border-radius:999px;padding:7px 12px;font-size:12px}
 .start-btn{width:100%;padding:14px 16px;font-size:16px;font-weight:700;min-height:52px}
@@ -799,9 +802,14 @@ details.fold>summary b{font-size:14px}
 <div class="modal" id="plateModal">
   <div class="modalbox">
     <div class="row between"><h2>🧮 Calculadora de anilhas</h2><button type="button" class="icon-btn" onclick="closeM('plateModal')" aria-label="Fechar">✕</button></div>
+    <p class="muted tiny" id="plateExName" style="margin:6px 0 0"></p>
+    <div class="seg" id="plateKind" role="group" aria-label="Tipo do exercício">
+      <button type="button" data-k="livre" onclick="setPlateKind('livre')">Livre (com barra)</button>
+      <button type="button" data-k="maquina" onclick="setPlateKind('maquina')">Máquina (sem barra)</button>
+    </div>
     <div class="grid-2" style="margin-top:8px">
       <label>Peso total (<span id="plateUnit">kg</span>)<input id="plateTotal" type="number" step=".5" inputmode="decimal" oninput="renderPlates()"></label>
-      <label>Peso da barra<input id="plateBar" type="number" step=".5" inputmode="decimal" oninput="renderPlates()"></label>
+      <label id="plateBarLabel">Peso da barra<input id="plateBar" type="number" step=".5" inputmode="decimal" oninput="onPlateBarInput()"></label>
     </div>
     <div class="actions"><button type="button" onclick="bumpPlates(-5)">−5</button><button type="button" onclick="bumpPlates(-2.5)">−2,5</button><button type="button" onclick="bumpPlates(2.5)">+2,5</button><button type="button" onclick="bumpPlates(5)">+5</button></div>
     <div id="plateResult" style="margin-top:14px"></div>
@@ -1279,6 +1287,7 @@ function exerciseRow(e,i,draft){
     <div class="ex-foot">
       <button type="button" data-action="add-set" data-idx="${i}">+ Série</button>
       <button type="button" data-action="remove-set" data-idx="${i}">− Série</button>
+      <button type="button" data-action="plates" data-idx="${i}" aria-label="Calculadora de anilhas deste exercício">🧮 Anilhas</button>
     </div>
     <details class="ex-more"><summary>⋯ Opções do exercício</summary>
       <div class="actions">
@@ -1287,7 +1296,6 @@ function exerciseRow(e,i,draft){
         <button type="button" data-action="move-ex-down" data-idx="${i}" ${i===d.ex.length-1?"disabled":""} aria-label="Mover exercício para baixo">↓ Descer</button>
         <button type="button" data-action="exercise-note" data-idx="${i}">📝 Observação</button>
         <button type="button" data-action="exercise-variant" data-idx="${i}">↗ Variação independente</button>
-        ${isBarbell(e[0])?`<button type="button" data-action="plates" data-idx="${i}">🧮 Anilhas</button>`:""}
         <button type="button" data-action="dane-se" data-idx="${i}" style="border-color:var(--danger);color:var(--danger)">${draftUnavailable?"↩ Desfazer":"Dane-se"}</button>
       </div>
     </details>
@@ -1566,7 +1574,7 @@ function platesAvail(){
   return [...new Set(base.map(Number).filter(x=>x>0))].sort((a,b)=>b-a);
 }
 function platesFor(total,bar){
-  total=+total;bar=+bar>0?+bar:barWeight();
+  total=+total;bar=(typeof bar==="number"&&bar>=0)?bar:barWeight();
   if(!(total>0))return null;
   const per=(total-bar)/2;
   if(per<-1e-9)return {belowBar:true,bar,total};
@@ -1578,14 +1586,23 @@ function platesFor(total,bar){
   });
   return {bar,total,list,left:rem,exact:rem<1e-6,achieved:Math.round((bar+2*(per-rem))*1000)/1000};
 }
+/* tipo de carga por exercício: "livre" (conta o peso da barra) ou "maquina" (sem barra) */
+function plateKind(name){
+  const k=(settings.exerciseKinds||{})[name];
+  if(k&&(k.kind==="livre"||k.kind==="maquina"))return {kind:k.kind,bar:+k.bar>0?+k.bar:null,saved:true};
+  return {kind:isBarbell(name)?"livre":"maquina",bar:null,saved:false};
+}
+function plateBarFor(name){const k=plateKind(name);return k.kind==="maquina"?0:(k.bar||barWeight());}
+function platesForEx(total,name){return platesFor(total,plateBarFor(name));}
+function showsSide(name){return isBarbell(name)||plateKind(name).saved;}
 function platesLine(r){
   if(!r||r.belowBar)return "";
-  if(!r.list.length)return "só a barra";
+  if(!r.list.length)return r.bar>0?"só a barra":"sem anilhas";
   return r.list.map(x=>x.n>1?`${x.n} × ${fmtLoad(x.plate)}`:fmtLoad(x.plate)).join(" + ");
 }
 function sideTxt(kg,name){
-  if(!kg||!isBarbell(name))return "";
-  const r=platesFor(kg);
+  if(!kg||!showsSide(name))return "";
+  const r=platesForEx(kg,name);
   return r&&!r.belowBar?` · por lado: ${platesLine(r)}`:"";
 }
 function platesSvg(r){
@@ -1601,21 +1618,42 @@ function platesSvg(r){
   });
   return `<svg viewBox="0 0 ${x+26} 100" class="plate-svg" aria-hidden="true"><rect x="0" y="46" width="${x+26}" height="8" rx="3" fill="#9a9a9a"/><rect x="2" y="38" width="6" height="24" rx="2" fill="#777"/>${pl}</svg>`;
 }
-function openPlates(total){
+let plateTarget=null,plateKindNow="livre";
+function openPlates(total,name){
+  plateTarget=name||null;
   $("plateUnit").textContent=settings.unit;
   $("plateTotal").value=total>0?total:"";
-  $("plateBar").value=barWeight();
+  const k=name?plateKind(name):{kind:"livre",bar:null};
+  plateKindNow=k.kind;
+  $("plateBar").value=k.bar||barWeight();
+  $("plateExName").textContent=name?`${name} · o tipo escolhido fica salvo para este exercício.`:"";
+  applyPlateKindUI();
   $("plateModal").classList.add("open");
   renderPlates();
   if(!(total>0))setTimeout(()=>$("plateTotal").focus(),60);
 }
+function applyPlateKindUI(){
+  document.querySelectorAll("#plateKind button").forEach(b=>b.classList.toggle("on",b.dataset.k===plateKindNow));
+  $("plateBarLabel").style.display=plateKindNow==="maquina"?"none":"";
+}
+function savePlateKind(){
+  if(!plateTarget)return;
+  if(!settings.exerciseKinds)settings.exerciseKinds={};
+  const bar=+$("plateBar").value;
+  settings.exerciseKinds[plateTarget]={kind:plateKindNow,bar:plateKindNow==="livre"&&bar>0&&bar!==barWeight()?bar:null};
+  saveAll();
+}
+function setPlateKind(k){plateKindNow=k;applyPlateKindUI();savePlateKind();renderPlates();}
+function onPlateBarInput(){savePlateKind();renderPlates();}
+function plateBarNow(){return plateKindNow==="maquina"?0:(+$("plateBar").value>0?+$("plateBar").value:barWeight());}
 function openPlatesFor(i){
   const d=curDay();if(!d)return;
+  const e=d.ex[i];if(!e)return;
   const card=document.querySelectorAll("#list .ex")[i];
   let kg=0;
   if(card)card.querySelectorAll(".kg").forEach(x=>{kg=Math.max(kg,+x.value||0);});
-  if(!kg){const e=d.ex[i],pg=progressionFor(e[0],e[1]);if(pg&&pg.targetKg)kg=pg.targetKg;}
-  openPlates(kg);
+  if(!kg){const pg=progressionFor(e[0],effectiveRepRange(e[0],e[1]));if(pg){kg=pg.targetKg||(pg.last&&pg.last.top)||0;}}
+  openPlates(kg,e[0]);
 }
 function bumpPlates(delta){
   const v=(+$("plateTotal").value||0)+delta;
@@ -1623,14 +1661,15 @@ function bumpPlates(delta){
   renderPlates();
 }
 function renderPlates(){
-  const total=+$("plateTotal").value,bar=+$("plateBar").value;
+  const total=+$("plateTotal").value,bar=plateBarNow();
   const box=$("plateResult");
   const r=platesFor(total,bar);
-  if(!r){box.innerHTML=`<p class="muted">Digite o peso total que você quer na barra.</p>`;return;}
-  if(r.belowBar){box.innerHTML=`<p class="muted">O peso é menor que a própria barra (${fmtLoad(r.bar)} ${esc(settings.unit)}).</p>`;return;}
+  if(!r){box.innerHTML=`<p class="muted">Digite o peso total que você quer carregar.</p>`;return;}
+  if(r.belowBar){box.innerHTML=`<p class="muted">O peso é menor que a própria barra (${fmtLoad(r.bar)} ${esc(settings.unit)}). Se este exercício é de máquina, escolha <b>Máquina (sem barra)</b> acima.</p>`;return;}
   const u=esc(settings.unit);
+  const per=fmtLoad((r.achieved-r.bar)/2);
   let h=`<div class="plate-main">Por lado: <b>${esc(platesLine(r))}</b></div>${platesSvg(r)}`;
-  h+=`<p class="muted tiny" style="margin:2px 0 0">Total: barra ${fmtLoad(r.bar)} ${u} + 2 × ${fmtLoad((r.achieved-r.bar)/2)} ${u} = <b>${fmtLoad(r.achieved)} ${u}</b></p>`;
+  h+=`<p class="muted tiny" style="margin:2px 0 0">Total: ${r.bar>0?`barra ${fmtLoad(r.bar)} ${u} + `:""}2 × ${per} ${u} = <b>${fmtLoad(r.achieved)} ${u}</b></p>`;
   if(!r.exact)h+=`<p class="tiny" style="color:var(--danger);margin:6px 0 0">Com as suas anilhas não fecha ${fmtLoad(r.total)} ${u} exato — sobram ${fmtLoad(r.left)} ${u} por lado. O mais perto é ${fmtLoad(r.achieved)} ${u}.</p>`;
   box.innerHTML=h;
 }
@@ -2122,7 +2161,7 @@ function renderFocus(){
     <div id="focusPlates" class="warm-sub muted" style="min-height:20px"></div>
     <button type="button" class="primary focus-go" data-f="done">✓ Concluir série ${focusSet+1}</button>`;
   }
-  h+=`<div class="focus-nav"><button type="button" data-f="prev" ${focusIdx===0?"disabled":""}>← Anterior</button>${isBarbell(e[0])?`<button type="button" data-f="plates">🧮 Anilhas</button>`:""}<button type="button" data-f="next" ${focusIdx>=n-1?"disabled":""}>Próximo →</button></div>`;
+  h+=`<div class="focus-nav"><button type="button" data-f="prev" ${focusIdx===0?"disabled":""}>← Anterior</button><button type="button" data-f="plates">🧮 Anilhas</button><button type="button" data-f="next" ${focusIdx>=n-1?"disabled":""}>Próximo →</button></div>`;
   $("focusBody").innerHTML=h;
   updateFocusPlates();updateFocusRest();
 }
@@ -2130,8 +2169,8 @@ function updateFocusPlates(){
   const box=$("focusPlates"),inp=$("fKg");
   if(!box||!inp)return;
   const d=curDay(),e=d&&d.ex[focusIdx];
-  if(!e||!isBarbell(e[0])){box.textContent="";return;}
-  const kg=+inp.value,r=platesFor(kg);
+  if(!e){box.textContent="";return;}
+  const kg=+inp.value,r=platesForEx(kg,e[0]);
   if(!r){box.textContent="";return;}
   if(r.belowBar){box.textContent=`Menos que a barra (${fmtLoad(r.bar)} ${settings.unit})`;return;}
   box.textContent=`🧮 Por lado: ${platesLine(r)}${r.exact?"":` (≈ ${fmtLoad(r.achieved)} ${settings.unit})`}`;
@@ -2191,7 +2230,7 @@ $("focusBody").addEventListener("click",e=>{
   else if(f==="rest+"){if(timerEndAt)timerEndAt+=30000;updateFocusRest();}
   else if(f==="rest-skip"){resetTimer();focusRestActive=false;updateFocusRest();}
   else if(f==="warm")openWarmGuide();
-  else if(f==="plates")openPlates(+($("fKg")&&$("fKg").value)||0);
+  else if(f==="plates"){const dd=curDay(),ee=dd&&dd.ex[focusIdx];openPlates(+($("fKg")&&$("fKg").value)||0,ee&&ee[0]);}
   else if(f==="rate"){const n=+t.dataset.n;currentRating=currentRating===n?0:n;renderFocus();}
   else if(f==="finish")finishFromFocus();
 });
@@ -2571,7 +2610,7 @@ function renderWarmGuide(){
     h+=`<div class="warm-ex-name">${esc(cur.exName)}</div><div class="warm-sub"><span class="badge">${cur.kind==="warm"?`🔥 Aquecimento ${cur.n}/${cur.total}`:"Feeder"}</span></div>
     <div class="warm-big">${cur.kg?`${fmtLoad(cur.kg)} ${esc(settings.unit)}`:(cur.bw?"leve":`~${cur.pct}%`)} × ${cur.reps}</div>
     <div class="warm-sub muted">${cur.pct}% da carga de trabalho${gr&&gr.ref.kg?` (${fmtLoad(gr.ref.kg)} ${esc(settings.unit)})`:""} · descanso ~${cur.rest}s</div>`;
-    if(cur.kg&&isBarbell(cur.exName)){const pr=platesFor(cur.kg);if(pr&&!pr.belowBar)h+=`<div class="warm-sub muted">🧮 Por lado: ${esc(platesLine(pr))}${pr.exact?"":" (aprox.)"}</div>`;}
+    if(cur.kg&&showsSide(cur.exName)){const pr=platesForEx(cur.kg,cur.exName);if(pr&&!pr.belowBar)h+=`<div class="warm-sub muted">🧮 Por lado: ${esc(platesLine(pr))}${pr.exact?"":" (aprox.)"}</div>`;}
     if(gr&&gr.pg&&gr.pg.last)h+=`<div class="warm-sub" style="margin-top:8px">🎯 Meta de trabalho: <b>${esc(goalText(gr.pg))}</b></div>`;
     if(gr&&!gr.ref.kg&&!cur.bw){
       h+=`<div class="row" style="justify-content:center;margin-top:12px;gap:6px"><input id="warmGuideRef" class="field-input" style="width:150px;margin-top:0" type="number" step=".5" inputmode="decimal" placeholder="carga de trabalho (${esc(settings.unit)})"><button type="button" data-name="${esc(cur.exName)}" onclick="applyWarmGuideRef(this)">Calcular</button></div>`;
