@@ -134,7 +134,7 @@ async function signUp() {
   }
 }
 async function resendConfirmation() {
-  const address = $("gateEmail").value.trim() || email();
+  const address = $("gateEmail").value.trim() || $("gateSignupEmail").value.trim() || email();
   if (!address) throw new Error("Digite seu e-mail primeiro.");
   const { error } = await supabase.auth.resend({
     type: "signup",
