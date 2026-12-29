@@ -1723,6 +1723,8 @@ function applyBackupData(data){
   rm.forEach(k=>localStorage.removeItem(k));
   Object.keys(data).forEach(k=>{if(isBackupKey(k)&&typeof data[k]==="string")localStorage.setItem(k,data[k]);});
 }
+window.readAllBackupKeys=readAllBackupKeys;
+window.applyBackupData=applyBackupData;
 async function restoreFromFile(file){
   if(file.size>25*1024*1024){alert("Arquivo grande demais para ser um backup do app.");return;}
   let b;
