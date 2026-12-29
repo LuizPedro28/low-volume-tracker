@@ -200,11 +200,15 @@ async function run(action, successMessage) {
   try { await action(); if (successMessage) status(successMessage); }
   catch (error) { status(error.message || "Ocorreu um erro inesperado.", true); }
 }
+async function runGate(action) {
+  try { await action(); }
+  catch (error) { gateStatus(error.message || "Ocorreu um erro inesperado.", true); }
+}
 
-$("gateSignIn").addEventListener("click", () => { copyGateCredentials(); run(signIn).catch?.(()=>{}); });
-$("gateSignUp").addEventListener("click", () => { copyGateCredentials(); run(signUp); });
-$("gateResend").addEventListener("click", () => run(resendConfirmation));
-$("gateForgot").addEventListener("click", () => { copyGateCredentials(); run(sendRecovery); });
+$("gateSignIn").addEventListener("click", () => { copyGateCredentials(); runGate(signIn); });
+$("gateSignUp").addEventListener("click", () => { copyGateCredentials(); runGate(signUp); });
+$("gateResend").addEventListener("click", () => runGate(resendConfirmation));
+$("gateForgot").addEventListener("click", () => { copyGateCredentials(); runGate(sendRecovery).then(() => gateStatus("Se o endereço estiver cadastrado, enviaremos um link para redefinir sua senha.")); });
 $("cloudSignIn").addEventListener("click", () => run(signIn));
 $("cloudSignUp").addEventListener("click", () => run(signUp));
 $("cloudForgot").addEventListener("click", () => run(sendRecovery));
