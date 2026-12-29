@@ -9,6 +9,10 @@ create table if not exists public.user_backups (
   created_at timestamptz not null default now()
 );
 alter table public.user_backups enable row level security;
+drop policy if exists "Users can read their own backup" on public.user_backups;
+drop policy if exists "Users can create their own backup" on public.user_backups;
+drop policy if exists "Users can update their own backup" on public.user_backups;
+drop policy if exists "Users can delete their own backup" on public.user_backups;
 create policy "Users can read their own backup"
   on public.user_backups for select to authenticated using ((select auth.uid()) = user_id);
 create policy "Users can create their own backup"
