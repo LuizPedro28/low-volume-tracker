@@ -66,6 +66,7 @@
         <p class="auth-switch-copy">Já tem uma conta? <button type="button" id="gateGoLogin">Fazer login</button></p>
       </div>
       <button type="button" id="gateResend" class="auth-resend">Não recebeu o e-mail de confirmação? Reenviar</button>
+      <button type="button" id="gateOffline" class="auth-offline-btn">↗ Continuar sem conta · Modo offline</button>
       <p id="gateStatus" class="auth-status" role="status" aria-live="polite"></p>
       <div class="auth-secure"><span>♢</span> Acesso protegido por autenticação segura</div>
     </section>
@@ -291,6 +292,7 @@
       <label class="block">Nova senha<input id="cloudNewPassword" type="password" autocomplete="new-password" minlength="6"></label>
       <button type="button" class="primary" id="cloudSetPassword">Salvar nova senha</button>
     </div>
+    <button type="button" id="cloudBackToLogin" class="ghost" hidden>Voltar para login / cadastro</button>
     <p id="cloudStatus" class="muted tiny" role="status" aria-live="polite">Preparando conexão segura…</p>
     <p class="muted tiny">As fotos do diário continuam somente neste aparelho nesta versão. Mantenha também um arquivo JSON exportado como cópia extra.</p>
   </div>
