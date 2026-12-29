@@ -1,10 +1,17 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const SUPABASE_URL = "https://mxnurupkujlsaqgnkrwc.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_MPsc3GRRH4-xqGn3hlM6Ig_FhbEnN_p";
-const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+// Carrega a biblioteca sem travar o app: sem internet, o modo offline continua funcionando.
+let supabase;
+try {
+  const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
+  supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
+} catch (e) {
+  const fail = async () => ({ data: { session: null, user: null }, error: new Error("Sem conexão com o servidor. Use o modo offline ou recarregue quando tiver internet.") });
+  supabase = { auth: { getSession: fail, signInWithPassword: fail, signUp: fail, resend: fail, resetPasswordForEmail: fail, updateUser: fail, verifyOtp: fail, signOut: fail, onAuthStateChange() {} } };
+}
 
 const $ = (id) => document.getElementById(id);
 const status = (message, isError = false) => {

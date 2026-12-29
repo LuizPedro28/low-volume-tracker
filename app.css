@@ -51,7 +51,7 @@ h1,h2,h3,p{margin:0 0 8px}
 .top{
   position:sticky;top:0;z-index:15;
   background:color-mix(in srgb,var(--bg) 86%,transparent);
-  backdrop-filter:blur(16px);
+  
   border-bottom:1px solid var(--line);
   padding:14px 18px 0;
 }
@@ -310,7 +310,7 @@ body:has(#summaryModal.open) .timer-widget{display:none}
 .section-title{margin:16px 0 8px;font-family:var(--font-display);font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 
 /* modals */
-.modal{display:none;position:fixed;inset:0;background:rgba(6,6,3,.7);backdrop-filter:blur(6px);z-index:30;padding:14px;overflow:auto}
+.modal{display:none;position:fixed;inset:0;background:rgba(6,6,3,.7);z-index:30;padding:14px;overflow:auto}
 .modal.open{display:block}
 .modalbox{max-width:720px;margin:26px auto;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
 .edit-row{border-top:1px solid var(--line);padding:12px 0}
