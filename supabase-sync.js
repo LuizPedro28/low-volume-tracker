@@ -121,8 +121,21 @@ async function uploadLocal() {
     revision: (existing?.revision || 0) + 1,
     updated_at: new Date().toISOString()
   };
-  const { error } = await supabase.from("user_backups").upsert(row, { onConflict: "user_id" });
-  if (error) throw error;
+  if (existing) {
+    // Optimistic concurrency: do not overwrite a newer backup from another device.
+    const { data, error } = await supabase.from("user_backups")
+      .update({ payload: row.payload, schema_version: row.schema_version, revision: row.revision, updated_at: row.updated_at })
+      .eq("user_id", currentUser.id).eq("revision", existing.revision)
+      .select("revision").maybeSingle();
+    if (error) throw error;
+    if (!data) throw new Error("O backup mudou em outro aparelho enquanto você confirmava. Atualize as informações e tente novamente; nada foi sobrescrito.");
+  } else {
+    const { error } = await supabase.from("user_backups").insert(row);
+    if (error) {
+      if (error.code === "23505") throw new Error("Outro aparelho criou o primeiro backup ao mesmo tempo. Atualize as informações antes de tentar novamente.");
+      throw error;
+    }
+  }
   await fetchCloudBackup();
   status("Backup enviado com sucesso. Seus dados locais foram mantidos.");
 }
