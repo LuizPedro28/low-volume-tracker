@@ -20,10 +20,10 @@ let cloudRow = null;
 let recoveryMode = location.hash.includes("type=recovery");
 
 function localSnapshot() {
-  if (typeof readAllBackupKeys !== "function") {
+  if (typeof window.readAllBackupKeys !== "function") {
     throw new Error("O módulo de backup local não está disponível. Atualize a página e tente novamente.");
   }
-  return readAllBackupKeys(true);
+  return window.readAllBackupKeys(true);
 }
 function localKeyCount() {
   return Object.keys(localSnapshot()).length;
@@ -151,10 +151,10 @@ async function restoreCloud() {
     ? `Este aparelho já tem ${count} itens de dados locais. Restaurar vai substituir esses dados locais pelos dados da nuvem.\n\nO backup da nuvem não será apagado. Deseja continuar?`
     : "Restaurar o backup da nuvem neste aparelho?";
   if (!confirm(message)) return;
-  if (typeof applyBackupData !== "function") {
+  if (typeof window.applyBackupData !== "function") {
     throw new Error("A rotina de restauração local não está disponível. Atualize a página e tente novamente.");
   }
-  applyBackupData(backup.payload);
+  window.applyBackupData(backup.payload);
   status("Backup restaurado. Recarregando o aplicativo…");
   setTimeout(() => location.reload(), 500);
 }
