@@ -1,0 +1,188 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const SUPABASE_URL = "https://mxnurupkujlsaqgnkrwc.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_MPsc3GRRH4-xqGn3hlM6Ig_FhbEnN_p";
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+});
+
+const $ = (id) => document.getElementById(id);
+const status = (message, isError = false) => {
+  const el = $("cloudStatus");
+  if (!el) return;
+  el.textContent = message;
+  el.style.color = isError ? "var(--danger, #d44)" : "";
+};
+const email = () => $("cloudEmail").value.trim();
+const password = () => $("cloudPassword").value;
+let currentUser = null;
+let cloudRow = null;
+let recoveryMode = location.hash.includes("type=recovery");
+
+function localSnapshot() {
+  if (typeof window.readAllBackupKeys !== "function") {
+    throw new Error("O módulo de backup local não está disponível. Atualize a página e tente novamente.");
+  }
+  return window.readAllBackupKeys(true);
+}
+function localKeyCount() {
+  return Object.keys(localSnapshot()).length;
+}
+async function fetchCloudBackup() {
+  if (!currentUser) throw new Error("Entre na sua conta primeiro.");
+  const { data, error } = await supabase
+    .from("user_backups")
+    .select("payload, schema_version, revision, updated_at")
+    .eq("user_id", currentUser.id)
+    .maybeSingle();
+  if (error) throw error;
+  cloudRow = data;
+  renderCloud();
+  return data;
+}
+function renderCloud() {
+  $("cloudAuthArea").hidden = !!currentUser;
+  $("cloudSignedArea").hidden = !currentUser;
+  $("cloudRecoveryArea").hidden = !recoveryMode;
+  if (currentUser) {
+    $("cloudUserLine").textContent = "Conectado como " + currentUser.email;
+    $("cloudBackupInfo").textContent = cloudRow
+      ? `Backup encontrado · revisão ${cloudRow.revision} · atualizado em ${new Date(cloudRow.updated_at).toLocaleString("pt-BR")}`
+      : "Ainda não existe backup na nuvem para esta conta.";
+  }
+}
+async function refreshSession(session) {
+  currentUser = session?.user || null;
+  cloudRow = null;
+  renderCloud();
+  if (currentUser) {
+    try {
+      await fetchCloudBackup();
+      if (!cloudRow && localKeyCount()) {
+        status("Conta pronta. Encontramos dados neste aparelho; use “Enviar dados deste aparelho” para criar o primeiro backup.");
+      } else if (cloudRow) {
+        status("Conta conectada. Escolha quando enviar ou restaurar; nada foi sobrescrito automaticamente.");
+      } else {
+        status("Conta conectada. Ainda não há dados locais nem backup na nuvem.");
+      }
+    } catch (error) {
+      status("Conectado, mas não consegui consultar o backup: " + error.message, true);
+    }
+  } else {
+    status("Entre ou crie uma conta para ativar o backup na nuvem.");
+  }
+}
+async function signIn() {
+  const { data, error } = await supabase.auth.signInWithPassword({ email: email(), password: password() });
+  if (error) throw error;
+  await refreshSession(data.session);
+}
+async function signUp() {
+  const { data, error } = await supabase.auth.signUp({
+    email: email(),
+    password: password(),
+    options: { emailRedirectTo: location.origin + location.pathname }
+  });
+  if (error) throw error;
+  status(data.session
+    ? "Conta criada e conectada."
+    : "Conta criada. Confira seu e-mail e confirme o endereço antes de entrar.");
+}
+async function sendRecovery() {
+  if (!email()) throw new Error("Digite seu e-mail primeiro.");
+  const { error } = await supabase.auth.resetPasswordForEmail(email(), {
+    redirectTo: location.origin + location.pathname + "#type=recovery"
+  });
+  if (error) throw error;
+  status("Enviamos um link de recuperação para seu e-mail. Abra-o neste aparelho para definir uma nova senha.");
+}
+async function setNewPassword() {
+  const newPassword = $("cloudNewPassword").value;
+  if (newPassword.length < 6) throw new Error("A nova senha precisa ter pelo menos 6 caracteres.");
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  if (error) throw error;
+  $("cloudNewPassword").value = "";
+  history.replaceState(null, "", location.pathname + location.search);
+  $("cloudRecoveryArea").hidden = true;
+  status("Senha atualizada. Sua conta está pronta para uso.");
+}
+async function uploadLocal() {
+  if (!currentUser) throw new Error("Entre na sua conta primeiro.");
+  const snapshot = localSnapshot();
+  if (!Object.keys(snapshot).length) throw new Error("Não encontrei dados locais para enviar.");
+  const existing = await fetchCloudBackup();
+  if (existing && !confirm(
+    `Já existe um backup na nuvem (revisão ${existing.revision}, atualizado em ${new Date(existing.updated_at).toLocaleString("pt-BR")}).\n\nEnviar os dados deste aparelho vai substituir a cópia da nuvem. Deseja continuar?`
+  )) return;
+  const row = {
+    user_id: currentUser.id,
+    payload: snapshot,
+    schema_version: 1,
+    revision: (existing?.revision || 0) + 1,
+    updated_at: new Date().toISOString()
+  };
+  if (existing) {
+    // Optimistic concurrency: do not overwrite a newer backup from another device.
+    const { data, error } = await supabase.from("user_backups")
+      .update({ payload: row.payload, schema_version: row.schema_version, revision: row.revision, updated_at: row.updated_at })
+      .eq("user_id", currentUser.id).eq("revision", existing.revision)
+      .select("revision").maybeSingle();
+    if (error) throw error;
+    if (!data) throw new Error("O backup mudou em outro aparelho enquanto você confirmava. Atualize as informações e tente novamente; nada foi sobrescrito.");
+  } else {
+    const { error } = await supabase.from("user_backups").insert(row);
+    if (error) {
+      if (error.code === "23505") throw new Error("Outro aparelho criou o primeiro backup ao mesmo tempo. Atualize as informações antes de tentar novamente.");
+      throw error;
+    }
+  }
+  await fetchCloudBackup();
+  status("Backup enviado com sucesso. Seus dados locais foram mantidos.");
+}
+async function restoreCloud() {
+  if (!currentUser) throw new Error("Entre na sua conta primeiro.");
+  const backup = await fetchCloudBackup();
+  if (!backup) throw new Error("Não existe backup na nuvem para esta conta.");
+  if (!backup.payload || typeof backup.payload !== "object" || Array.isArray(backup.payload)) {
+    throw new Error("O backup da nuvem está em um formato inválido.");
+  }
+  const count = localKeyCount();
+  const message = count
+    ? `Este aparelho já tem ${count} itens de dados locais. Restaurar vai substituir esses dados locais pelos dados da nuvem.\n\nO backup da nuvem não será apagado. Deseja continuar?`
+    : "Restaurar o backup da nuvem neste aparelho?";
+  if (!confirm(message)) return;
+  if (typeof window.applyBackupData !== "function") {
+    throw new Error("A rotina de restauração local não está disponível. Atualize a página e tente novamente.");
+  }
+  window.applyBackupData(backup.payload);
+  status("Backup restaurado. Recarregando o aplicativo…");
+  setTimeout(() => location.reload(), 500);
+}
+async function run(action, successMessage) {
+  try { await action(); if (successMessage) status(successMessage); }
+  catch (error) { status(error.message || "Ocorreu um erro inesperado.", true); }
+}
+
+$("cloudSignIn").addEventListener("click", () => run(signIn));
+$("cloudSignUp").addEventListener("click", () => run(signUp));
+$("cloudForgot").addEventListener("click", () => run(sendRecovery));
+$("cloudSetPassword").addEventListener("click", () => run(setNewPassword));
+$("cloudUpload").addEventListener("click", () => run(uploadLocal));
+$("cloudRestore").addEventListener("click", () => run(restoreCloud));
+$("cloudRefresh").addEventListener("click", () => run(fetchCloudBackup, "Informações do backup atualizadas."));
+$("cloudSignOut").addEventListener("click", () => run(async () => {
+  const { error } = await supabase.auth.signOut();
+  if (error) throw error;
+  await refreshSession(null);
+  status("Você saiu da sua conta. Os dados locais continuam neste aparelho.");
+}));
+
+supabase.auth.onAuthStateChange((event, session) => {
+  if (event === "PASSWORD_RECOVERY") { recoveryMode = true; renderCloud(); status("Defina sua nova senha abaixo."); }
+  // Defer data requests so the auth callback never blocks the auth state lock.
+  queueMicrotask(() => refreshSession(session));
+});
+supabase.auth.getSession().then(({ data, error }) => {
+  if (error) status("Falha ao iniciar a sessão: " + error.message, true);
+  else refreshSession(data.session);
+});
