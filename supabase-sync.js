@@ -15,6 +15,22 @@ const status = (message, isError = false) => {
 };
 const email = () => $("cloudEmail").value.trim();
 const password = () => $("cloudPassword").value;
+const gateStatus = (message, isError = false) => {
+  const el = $("gateStatus");
+  if (!el) return;
+  el.textContent = message;
+  el.style.color = isError ? "#ff9b91" : "#c4d6be";
+};
+const copyGateCredentials = () => {
+  $("cloudEmail").value = $("gateEmail").value.trim();
+  $("cloudPassword").value = $("gatePassword").value;
+};
+function renderGate() {
+  const gate = $("authGate");
+  if (!gate) return;
+  gate.hidden = !!currentUser || recoveryMode;
+  gate.style.display = gate.hidden ? "none" : "flex";
+}
 let currentUser = null;
 let cloudRow = null;
 let recoveryMode = location.hash.includes("type=recovery");
@@ -43,6 +59,7 @@ async function fetchCloudBackup() {
 function renderCloud() {
   $("cloudAuthArea").hidden = !!currentUser;
   $("cloudSignedArea").hidden = !currentUser;
+  renderGate();
   $("cloudRecoveryArea").hidden = !recoveryMode;
   if (currentUser) {
     $("cloudUserLine").textContent = "Conectado como " + currentUser.email;
@@ -52,9 +69,16 @@ function renderCloud() {
   }
 }
 async function refreshSession(session) {
-  currentUser = session?.user || null;
+  const sessionUser = session?.user || null;
+  const confirmed = !!(sessionUser?.email_confirmed_at || sessionUser?.confirmed_at);
+  currentUser = confirmed ? sessionUser : null;
   cloudRow = null;
   renderCloud();
+  if (sessionUser && !confirmed) {
+    gateStatus("Seu e-mail ainda não foi confirmado. Abra o link enviado para sua caixa de entrada ou peça um novo link abaixo.", true);
+    status("Confirme seu e-mail antes de usar o aplicativo.", true);
+    return;
+  }
   if (currentUser) {
     try {
       await fetchCloudBackup();
@@ -84,9 +108,23 @@ async function signUp() {
     options: { emailRedirectTo: location.origin + location.pathname }
   });
   if (error) throw error;
-  status(data.session
-    ? "Conta criada e conectada."
-    : "Conta criada. Confira seu e-mail e confirme o endereço antes de entrar.");
+  if (data.session?.user && (data.session.user.email_confirmed_at || data.session.user.confirmed_at)) {
+    await refreshSession(data.session);
+  } else {
+    gateStatus("Conta criada! Enviamos um link de confirmação. Confira a caixa de entrada e o spam; depois volte e entre. Se não chegou, use “Reenviar confirmação”.");
+    status("Conta criada. Falta confirmar o e-mail para liberar o aplicativo.");
+  }
+}
+async function resendConfirmation() {
+  const address = $("gateEmail").value.trim() || email();
+  if (!address) throw new Error("Digite seu e-mail primeiro.");
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email: address,
+    options: { emailRedirectTo: location.origin + location.pathname }
+  });
+  if (error) throw error;
+  gateStatus("Novo e-mail de confirmação solicitado. Confira também o spam.");
 }
 async function sendRecovery() {
   if (!email()) throw new Error("Digite seu e-mail primeiro.");
@@ -163,6 +201,10 @@ async function run(action, successMessage) {
   catch (error) { status(error.message || "Ocorreu um erro inesperado.", true); }
 }
 
+$("gateSignIn").addEventListener("click", () => { copyGateCredentials(); run(signIn).catch?.(()=>{}); });
+$("gateSignUp").addEventListener("click", () => { copyGateCredentials(); run(signUp); });
+$("gateResend").addEventListener("click", () => run(resendConfirmation));
+$("gateForgot").addEventListener("click", () => { copyGateCredentials(); run(sendRecovery); });
 $("cloudSignIn").addEventListener("click", () => run(signIn));
 $("cloudSignUp").addEventListener("click", () => run(signUp));
 $("cloudForgot").addEventListener("click", () => run(sendRecovery));
