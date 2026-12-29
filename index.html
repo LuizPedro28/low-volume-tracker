@@ -18,8 +18,60 @@
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app-polish.css">
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="auth.css">
 </head>
 <body>
+
+<div id="authGate" class="auth-screen" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="auth-glow auth-glow-one"></div><div class="auth-glow auth-glow-two"></div>
+  <div class="auth-layout">
+    <section class="auth-showcase">
+      <div class="auth-brand"><span class="auth-brand-icon">LV</span><span>LOW VOLUME <b>TRACKER</b></span></div>
+      <div class="auth-showcase-copy">
+        <span class="auth-kicker"><i></i> SEU TREINO. SUA EVOLUÇÃO.</span>
+        <h1>Construa força.<br><em>Registre cada conquista.</em></h1>
+        <p>Seu progresso merece um lugar à altura. Acompanhe cargas, evolução e consistência em uma experiência feita para quem leva o treino a sério.</p>
+        <div class="auth-perks">
+          <div><span>↗</span><b>Evolução inteligente</b><small>Veja sua progressão exercício por exercício.</small></div>
+          <div><span>◈</span><b>Seus dados protegidos</b><small>Acesse sua conta e mantenha seu histórico.</small></div>
+          <div><span>◎</span><b>Foco no que importa</b><small>Treine com intenção. Evolua com método.</small></div>
+        </div>
+      </div>
+      <div class="auth-footer">LOW VOLUME TRACKER <span>•</span> PERFORMANCE, SEM COMPLICAÇÃO</div>
+    </section>
+    <section class="auth-panel">
+      <div class="auth-mobile-brand"><span class="auth-brand-icon">LV</span> LOW VOLUME TRACKER</div>
+      <div class="auth-panel-head"><span class="auth-kicker">BEM-VINDO AO PRÓXIMO NÍVEL</span><h2 id="authTitle">Acesse sua conta</h2><p id="authSubtitle">Entre para continuar acompanhando sua evolução.</p></div>
+      <div class="auth-tabs" role="tablist" aria-label="Acesso à conta">
+        <button type="button" id="gateTabLogin" class="active" role="tab" aria-selected="true">Entrar</button>
+        <button type="button" id="gateTabSignup" role="tab" aria-selected="false">Criar conta</button>
+      </div>
+      <div id="gateLoginPanel" class="auth-form-panel">
+        <label for="gateEmail">E-mail</label>
+        <div class="auth-input-wrap"><span>✉</span><input id="gateEmail" type="email" autocomplete="email" placeholder="seuemail@exemplo.com"></div>
+        <label for="gatePassword">Senha</label>
+        <div class="auth-input-wrap"><span>⌑</span><input id="gatePassword" type="password" autocomplete="current-password" placeholder="Digite sua senha"></div>
+        <button type="button" id="gateSignIn" class="auth-submit">Entrar na minha conta <span>→</span></button>
+        <button type="button" id="gateForgot" class="auth-text-btn">Esqueci minha senha</button>
+        <p class="auth-switch-copy">Ainda não tem conta? <button type="button" id="gateGoSignup">Cadastre-se grátis</button></p>
+      </div>
+      <div id="gateSignupPanel" class="auth-form-panel" hidden>
+        <label for="gateSignupEmail">E-mail</label>
+        <div class="auth-input-wrap"><span>✉</span><input id="gateSignupEmail" type="email" autocomplete="email" placeholder="seuemail@exemplo.com"></div>
+        <label for="gateSignupPassword">Crie uma senha</label>
+        <div class="auth-input-wrap"><span>⌑</span><input id="gateSignupPassword" type="password" autocomplete="new-password" minlength="6" placeholder="Mínimo de 6 caracteres"></div>
+        <label for="gatePasswordConfirm">Confirme sua senha</label>
+        <div class="auth-input-wrap"><span>⌑</span><input id="gatePasswordConfirm" type="password" autocomplete="new-password" minlength="6" placeholder="Digite a senha novamente"></div>
+        <button type="button" id="gateSignUp" class="auth-submit">Criar minha conta <span>→</span></button>
+        <p class="auth-switch-copy">Já tem uma conta? <button type="button" id="gateGoLogin">Fazer login</button></p>
+      </div>
+      <button type="button" id="gateResend" class="auth-resend">Não recebeu o e-mail de confirmação? Reenviar</button>
+      <p id="gateStatus" class="auth-status" role="status" aria-live="polite"></p>
+      <div class="auth-secure"><span>♢</span> Acesso protegido por autenticação segura</div>
+    </section>
+  </div>
+</div>
+
 <div class="app">
 <header class="top">
   <div class="brand">
