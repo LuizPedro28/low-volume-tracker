@@ -1,12 +1,13 @@
 // Bump this version string whenever you deploy new content,
 // so users' browsers pick up the update instead of the old cache.
-const CACHE_NAME = "lvt-cache-v32";
+const CACHE_NAME = "lvt-cache-v33";
 
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./app-polish.css",
   "./app.css",
+  "./auth.css",
   "./supabase-sync.js",
   "./manifest.json",
   "./icons/icon-192.png",
