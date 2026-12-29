@@ -223,12 +223,32 @@ $("cloudSignOut").addEventListener("click", () => run(async () => {
   status("Você saiu da sua conta. Os dados locais continuam neste aparelho.");
 }));
 
+// Process confirmation/recovery links before deciding whether to unlock the app.
+async function initializeAuth() {
+  try {
+    const params = new URLSearchParams(location.search);
+    const tokenHash = params.get("token_hash");
+    const linkType = params.get("type");
+    if (tokenHash && (linkType === "signup" || linkType === "email")) {
+      const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: linkType === "email" ? "email" : "signup" });
+      if (error) throw error;
+      history.replaceState(null, "", location.pathname + location.search.replace(/([?&])token_hash=[^&]+&?/, "$1").replace(/[?&]$/, ""));
+      gateStatus("E-mail confirmado com sucesso! Agora entre com seu e-mail e senha.");
+    }
+    const { data, error } = await supabase.auth.getSession();
+    if (error) throw error;
+    await refreshSession(data.session);
+    if (!data.session && (location.hash.includes("access_token=") || location.hash.includes("error="))) {
+      gateStatus("O link foi aberto, mas não foi possível iniciar sua sessão. Entre com seu e-mail e senha; se ainda não confirmar, solicite outro link.", true);
+    }
+  } catch (error) {
+    gateStatus("Não consegui concluir a confirmação: " + (error.message || "link inválido ou expirado") + ". Solicite um novo e-mail de confirmação.", true);
+    status("Falha ao processar o link de confirmação.", true);
+  }
+}
 supabase.auth.onAuthStateChange((event, session) => {
   if (event === "PASSWORD_RECOVERY") { recoveryMode = true; renderCloud(); status("Defina sua nova senha abaixo."); }
   // Defer data requests so the auth callback never blocks the auth state lock.
-  queueMicrotask(() => refreshSession(session));
+  if (event !== "INITIAL_SESSION") queueMicrotask(() => refreshSession(session));
 });
-supabase.auth.getSession().then(({ data, error }) => {
-  if (error) status("Falha ao iniciar a sessão: " + error.message, true);
-  else refreshSession(data.session);
-});
+initializeAuth();
