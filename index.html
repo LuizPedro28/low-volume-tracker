@@ -260,6 +260,35 @@
     <label class="de-rest" style="margin-top:12px"><input type="checkbox" id="deloadChk" onchange="saveRestPrefs()"> Modo deload (semana leve)</label>
     <p class="muted tiny">Com o deload ligado, a meta de cada exercício vira ~10% menos carga que a última vez, sem subir. Desligue quando a semana leve acabar.</p>
   </div>
+  <div class="card" id="cloudAccountCard">
+    <h2>☁ Conta e sincronização</h2>
+    <p class="muted">Entre na sua conta para proteger seu histórico e levar seus dados para outro aparelho. O app continua funcionando offline.</p>
+    <div class="info-item" id="cloudStatus" role="status" aria-live="polite">Conectando ao serviço de contas…</div>
+    <div id="cloudAuthPanel">
+      <div class="grid-2 block">
+        <label>E-mail<input id="cloudEmail" class="field-input" type="email" autocomplete="email" placeholder="voce@exemplo.com"></label>
+        <label>Senha<input id="cloudPassword" class="field-input" type="password" autocomplete="current-password" placeholder="Mínimo de 6 caracteres"></label>
+      </div>
+      <div class="actions">
+        <button type="button" class="primary" onclick="cloudSignIn()">Entrar</button>
+        <button type="button" onclick="cloudSignUp()">Criar conta</button>
+        <button type="button" class="ghost" onclick="cloudResetPassword()">Esqueci a senha</button>
+      </div>
+    </div>
+    <div id="cloudRecoveryPanel" style="display:none">
+      <label>Nova senha<input id="cloudNewPassword" class="field-input" type="password" autocomplete="new-password" minlength="6" placeholder="Mínimo de 6 caracteres"></label>
+      <div class="actions"><button type="button" class="primary" onclick="cloudSaveNewPassword()">Salvar nova senha</button></div>
+    </div>
+    <div id="cloudSignedPanel" style="display:none">
+      <div class="info-item" id="cloudAccountInfo"></div>
+      <div class="actions">
+        <button type="button" class="primary" onclick="cloudSyncNow()">☁ Enviar este aparelho para a nuvem</button>
+        <button type="button" onclick="cloudRestoreNow()">⬇ Restaurar dados da nuvem</button>
+        <button type="button" class="ghost" onclick="cloudSignOut()">Sair da conta</button>
+      </div>
+    </div>
+    <p class="muted tiny">A sincronização protege plano, histórico, rascunhos, preferências, medidas e metas. As fotos do diário fotográfico continuam apenas neste aparelho nesta primeira versão. Mantenha também um backup JSON periódico.</p>
+  </div>
   <div class="card" id="backupCard">
     <h2>Backup do progresso</h2>
     <p class="muted">Salva tudo em um único arquivo: histórico de treinos, metas, planos, faixas de repetição e preferências. Serve para trocar de celular ou para ter uma cópia de segurança.</p>
@@ -3991,5 +4020,6 @@ window.addEventListener('load',()=>{try{renderTreino();renderV7()}catch(e){conso
 })();
 </script>
 
+<script type="module" src="cloud-sync.js"></script>
 </body>
 </html>
