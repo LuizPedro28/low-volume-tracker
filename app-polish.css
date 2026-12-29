@@ -1,0 +1,57 @@
+/* Low Volume Tracker — interface refinement layer
+   Keeps the existing visual language and improves hierarchy, touch targets and mobile layout. */
+:root{
+  --radius-m:16px;
+  color-scheme:dark;
+}
+body.light{color-scheme:light}
+html{scroll-padding-top:112px}
+body{line-height:1.5}
+button,.icon-btn,.day-tab,.nav-tabs button{touch-action:manipulation}
+button{min-height:40px}
+button:focus-visible,.icon-btn:focus-visible,.day-tab:focus-visible,
+.nav-tabs button:focus-visible,input:focus-visible,select:focus-visible,
+textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+input,select,textarea{font:inherit}
+.card{transition:border-color .18s ease,box-shadow .18s ease}
+.card:focus-within{border-color:color-mix(in srgb,var(--accent) 42%,var(--line))}
+img{max-width:100%}
+table{max-width:100%}
+.v7-graph{display:block;max-width:100%;height:auto}
+.v7-photo img{max-width:100%;height:auto;object-fit:cover}
+@media(min-width:760px){
+  main{padding-top:24px}
+  .app{padding-bottom:72px}
+  .card{border-radius:16px}
+}
+@media(max-width:640px){
+  .top{padding:10px 12px 0}
+  .nav-tabs{gap:clamp(12px,4vw,22px);overflow-x:auto;scrollbar-width:none}
+  .nav-tabs::-webkit-scrollbar{display:none}
+  .nav-tabs button{flex:0 0 auto;min-height:42px;font-size:12px}
+  main{padding:14px 12px 0}
+  .hero{padding:17px 15px;margin-bottom:12px}
+  .day-rail{margin-right:-12px;padding-right:12px;gap:7px}
+  .day-tab{padding:10px 13px;min-height:42px}
+  .actions{gap:8px}
+  .actions button{min-height:42px}
+  .row{flex-wrap:wrap}
+  .row.between{align-items:flex-start}
+  input,select,textarea{max-width:100%;min-width:0}
+  .card{padding:14px}
+  .v7-actions{flex-wrap:wrap}
+}
+@media(max-width:380px){
+  .brand-title{font-size:14px}
+  .brand-sub{font-size:9px}
+  .hero h1{font-size:22px}
+  button{padding:9px 11px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
+@media print{
+  .top,.day-rail,.actions,button{display:none!important}
+  body{background:#fff!important;color:#111!important}
+  .card,.hero{box-shadow:none!important;break-inside:avoid}
+}
