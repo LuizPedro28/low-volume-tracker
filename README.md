@@ -11,7 +11,12 @@ A integração adiciona cadastro e login por e-mail/senha, confirmação de e-ma
 
 ### Configuração de autenticação
 
-No Supabase Dashboard → Authentication → URL Configuration, configure o **Site URL** para a URL publicada do app e adicione essa mesma origem à **Redirect URLs** (incluindo o caminho do app, se aplicável). O cadastro e a recuperação redirecionam para a origem atual do aplicativo. Confirme também o envio de e-mails de confirmação/recuperação nas configurações de Auth.
+No Supabase Dashboard → Authentication → URL Configuration, configure:
+
+- **Site URL:** `https://luizpedro28.github.io/low-volume-tracker/`
+- **Redirect URLs:** `https://luizpedro28.github.io/low-volume-tracker/`
+
+O app calcula o redirecionamento com `location.origin + location.pathname`, então o caminho `/low-volume-tracker/` faz parte da URL. Confirme também que o Email provider está habilitado e que as mensagens de confirmação/recuperação estão configuradas.
 
 A chave pública e a URL do projeto ficam em `supabase-sync.js`; são identificadores públicos do cliente, protegidos no banco pelas políticas RLS. Nunca substitua por uma chave `service_role` ou secret.
 
