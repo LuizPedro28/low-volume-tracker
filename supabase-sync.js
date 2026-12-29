@@ -17,6 +17,7 @@ const email = () => $("cloudEmail").value.trim();
 const password = () => $("cloudPassword").value;
 let currentUser = null;
 let cloudRow = null;
+let recoveryMode = location.hash.includes("type=recovery");
 
 function localSnapshot() {
   if (typeof readAllBackupKeys !== "function") {
@@ -42,7 +43,7 @@ async function fetchCloudBackup() {
 function renderCloud() {
   $("cloudAuthArea").hidden = !!currentUser;
   $("cloudSignedArea").hidden = !currentUser;
-  $("cloudRecoveryArea").hidden = !location.hash.includes("type=recovery");
+  $("cloudRecoveryArea").hidden = !recoveryMode;
   if (currentUser) {
     $("cloudUserLine").textContent = "Conectado como " + currentUser.email;
     $("cloudBackupInfo").textContent = cloudRow
@@ -163,7 +164,8 @@ $("cloudSignOut").addEventListener("click", () => run(async () => {
   status("Você saiu da sua conta. Os dados locais continuam neste aparelho.");
 }));
 
-supabase.auth.onAuthStateChange((_event, session) => {
+supabase.auth.onAuthStateChange((event, session) => {
+  if (event === "PASSWORD_RECOVERY") { recoveryMode = true; renderCloud(); status("Defina sua nova senha abaixo."); }
   // Defer data requests so the auth callback never blocks the auth state lock.
   queueMicrotask(() => refreshSession(session));
 });
