@@ -218,9 +218,23 @@ async function run(action, successMessage) {
   try { await action(); if (successMessage) status(successMessage); }
   catch (error) { status(error.message || "Ocorreu um erro inesperado.", true); }
 }
-async function runGate(action) {
+function friendlyAuthError(error) {
+  const message = String(error?.message || "");
+  if (/email rate limit exceeded|over_email_send_rate_limit|rate.?limit/i.test(message)) {
+    return "O limite de envio de e-mails do Supabase foi atingido: o serviço gratuito permite apenas 2 e-mails por hora para o projeto inteiro. Não é um bloqueio da sua conta. Pare de clicar em reenviar e aguarde a cota liberar. Para não passar por isso novamente, precisamos configurar um serviço SMTP próprio.";
+  }
+  if (/email address not authorized/i.test(message)) {
+    return "O envio gratuito do Supabase só permite endereços autorizados na equipe do projeto. Para enviar para qualquer e-mail, precisamos configurar um SMTP próprio.";
+  }
+  return message || "Ocorreu um erro inesperado. Tente novamente.";
+}
+async function runGate(action, options = {}) {
+  const button = options.button;
+  if (button?.disabled) return;
+  if (button) { button.disabled = true; button.dataset.originalText ||= button.textContent; }
   try { await action(); }
-  catch (error) { gateStatus(error.message || "Ocorreu um erro inesperado.", true); }
+  catch (error) { gateStatus(friendlyAuthError(error), true); }
+  finally { if (button) button.disabled = false; }
 }
 
 $("gateTabLogin").addEventListener("click", () => setGateMode("login"));
@@ -239,7 +253,7 @@ $("gateSignUp").addEventListener("click", () => {
 });
 $("gatePassword").addEventListener("keydown", event => { if (event.key === "Enter") $("gateSignIn").click(); });
 $("gatePasswordConfirm").addEventListener("keydown", event => { if (event.key === "Enter") $("gateSignUp").click(); });
-$("gateResend").addEventListener("click", () => runGate(resendConfirmation));
+$("gateResend").addEventListener("click", () => runGate(resendConfirmation, { button: $("gateResend") }));
 $("gateForgot").addEventListener("click", () => { copyGateCredentials(); runGate(sendRecovery).then(() => gateStatus("Se o endereço estiver cadastrado, enviaremos um link para redefinir sua senha.")); });
 $("cloudSignIn").addEventListener("click", () => run(signIn));
 $("cloudSignUp").addEventListener("click", () => run(signUp));
