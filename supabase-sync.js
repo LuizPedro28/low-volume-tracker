@@ -43,10 +43,23 @@ const copyGateCredentials = () => {
   $("cloudEmail").value = address.trim();
   $("cloudPassword").value = pass;
 };
+let offlineMode = localStorage.getItem("lvt_offline_mode") === "1";
+function enterOfflineMode() {
+  offlineMode = true;
+  localStorage.setItem("lvt_offline_mode", "1");
+  renderCloud();
+  status("Modo offline ativado. Seus treinos e alterações serão salvos neste aparelho. Entre na conta depois para usar o backup na nuvem.");
+}
+function leaveOfflineMode() {
+  offlineMode = false;
+  localStorage.removeItem("lvt_offline_mode");
+  renderCloud();
+  gateStatus("Entre com sua conta ou crie uma nova para continuar.");
+}
 function renderGate() {
   const gate = $("authGate");
   if (!gate) return;
-  gate.hidden = !!currentUser || recoveryMode;
+  gate.hidden = !!currentUser || recoveryMode || offlineMode;
   gate.style.display = gate.hidden ? "none" : "flex";
 }
 let currentUser = null;
@@ -79,6 +92,8 @@ function renderCloud() {
   $("cloudSignedArea").hidden = !currentUser;
   renderGate();
   $("cloudRecoveryArea").hidden = !recoveryMode;
+  $("cloudBackToLogin").hidden = !offlineMode;
+  if (offlineMode && !currentUser) status("Modo offline ativo. Os dados ficam salvos somente neste aparelho; entre na conta para sincronizar com a nuvem.");
   if (currentUser) {
     $("cloudUserLine").textContent = "Conectado como " + currentUser.email;
     $("cloudBackupInfo").textContent = cloudRow
@@ -90,6 +105,7 @@ async function refreshSession(session) {
   const sessionUser = session?.user || null;
   const confirmed = !!(sessionUser?.email_confirmed_at || sessionUser?.confirmed_at);
   currentUser = confirmed ? sessionUser : null;
+  if (currentUser) { offlineMode = false; localStorage.removeItem("lvt_offline_mode"); }
   cloudRow = null;
   renderCloud();
   if (sessionUser && !confirmed) {
@@ -237,6 +253,8 @@ async function runGate(action, options = {}) {
   finally { if (button) button.disabled = false; }
 }
 
+$("gateOffline").addEventListener("click", enterOfflineMode);
+$("cloudBackToLogin").addEventListener("click", leaveOfflineMode);
 $("gateTabLogin").addEventListener("click", () => setGateMode("login"));
 $("gateTabSignup").addEventListener("click", () => setGateMode("signup"));
 $("gateGoSignup").addEventListener("click", () => setGateMode("signup"));
