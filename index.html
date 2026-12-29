@@ -212,6 +212,36 @@
 <section id="config" class="view">
   <div class="hero"><h1>Configurações</h1><p class="muted">Personalize a aparência e o funcionamento do tracker.</p></div>
   <div class="card">
+
+  <div class="card" id="cloudAccountCard">
+    <h2>☁️ Conta e backup na nuvem</h2>
+    <p class="muted">Entre com seu e-mail para manter uma cópia segura do seu treino e recuperar seus dados em outro aparelho. O app continua funcionando offline.</p>
+    <div id="cloudAuthArea">
+      <label class="block">E-mail<input id="cloudEmail" type="email" autocomplete="email" placeholder="voce@exemplo.com"></label>
+      <label class="block">Senha<input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Mínimo de 6 caracteres"></label>
+      <div class="actions">
+        <button type="button" class="primary" id="cloudSignIn">Entrar</button>
+        <button type="button" id="cloudSignUp">Criar conta</button>
+        <button type="button" class="ghost" id="cloudForgot">Esqueci a senha</button>
+      </div>
+    </div>
+    <div id="cloudSignedArea" hidden>
+      <p id="cloudUserLine" class="info-item"></p>
+      <div class="actions">
+        <button type="button" class="primary" id="cloudUpload">Enviar dados deste aparelho</button>
+        <button type="button" id="cloudRestore">Restaurar dados da nuvem</button>
+        <button type="button" id="cloudRefresh">Verificar backup</button>
+        <button type="button" class="ghost" id="cloudSignOut">Sair da conta</button>
+      </div>
+      <p id="cloudBackupInfo" class="muted tiny"></p>
+    </div>
+    <div id="cloudRecoveryArea" hidden>
+      <label class="block">Nova senha<input id="cloudNewPassword" type="password" autocomplete="new-password" minlength="6"></label>
+      <button type="button" class="primary" id="cloudSetPassword">Salvar nova senha</button>
+    </div>
+    <p id="cloudStatus" class="muted tiny" role="status" aria-live="polite">Preparando conexão segura…</p>
+    <p class="muted tiny">As fotos do diário continuam somente neste aparelho nesta versão. Mantenha também um arquivo JSON exportado como cópia extra.</p>
+  </div>
     <h2>Instalar como app</h2>
     <p class="muted">No Android/Chrome, toque em "Instalar app" abaixo. No iPhone/iPad, use Compartilhar → "Adicionar à Tela de Início" pelo Safari. Depois de instalado, o tracker abre em tela cheia e funciona offline.</p>
     <div class="actions"><button type="button" id="installBtn" class="primary" style="display:none" onclick="installApp()">⬇ Instalar app</button></div>
@@ -1693,6 +1723,8 @@ function applyBackupData(data){
   rm.forEach(k=>localStorage.removeItem(k));
   Object.keys(data).forEach(k=>{if(isBackupKey(k)&&typeof data[k]==="string")localStorage.setItem(k,data[k]);});
 }
+window.readAllBackupKeys=readAllBackupKeys;
+window.applyBackupData=applyBackupData;
 async function restoreFromFile(file){
   if(file.size>25*1024*1024){alert("Arquivo grande demais para ser um backup do app.");return;}
   let b;
@@ -3991,5 +4023,6 @@ window.addEventListener('load',()=>{try{renderTreino();renderV7()}catch(e){conso
 })();
 </script>
 
+<script type="module" src="supabase-sync.js"></script>
 </body>
 </html>
