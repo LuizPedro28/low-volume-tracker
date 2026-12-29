@@ -21,9 +21,27 @@ const gateStatus = (message, isError = false) => {
   el.textContent = message;
   el.style.color = isError ? "#ff9b91" : "#c4d6be";
 };
+let gateMode = "login";
+function setGateMode(mode) {
+  gateMode = mode;
+  const login = mode === "login";
+  $("gateLoginPanel").hidden = !login;
+  $("gateSignupPanel").hidden = login;
+  $("gateTabLogin").classList.toggle("active", login);
+  $("gateTabSignup").classList.toggle("active", !login);
+  $("gateTabLogin").setAttribute("aria-selected", String(login));
+  $("gateTabSignup").setAttribute("aria-selected", String(!login));
+  $("authTitle").textContent = login ? "Acesse sua conta" : "Crie sua conta";
+  $("authSubtitle").textContent = login
+    ? "Entre para continuar acompanhando sua evolução."
+    : "Só falta um passo para começar a registrar suas conquistas.";
+  gateStatus("");
+}
 const copyGateCredentials = () => {
-  $("cloudEmail").value = $("gateEmail").value.trim();
-  $("cloudPassword").value = $("gatePassword").value;
+  const address = gateMode === "login" ? $("gateEmail").value : $("gateSignupEmail").value;
+  const pass = gateMode === "login" ? $("gatePassword").value : $("gateSignupPassword").value;
+  $("cloudEmail").value = address.trim();
+  $("cloudPassword").value = pass;
 };
 function renderGate() {
   const gate = $("authGate");
@@ -205,8 +223,22 @@ async function runGate(action) {
   catch (error) { gateStatus(error.message || "Ocorreu um erro inesperado.", true); }
 }
 
-$("gateSignIn").addEventListener("click", () => { copyGateCredentials(); runGate(signIn); });
-$("gateSignUp").addEventListener("click", () => { copyGateCredentials(); runGate(signUp); });
+$("gateTabLogin").addEventListener("click", () => setGateMode("login"));
+$("gateTabSignup").addEventListener("click", () => setGateMode("signup"));
+$("gateGoSignup").addEventListener("click", () => setGateMode("signup"));
+$("gateGoLogin").addEventListener("click", () => setGateMode("login"));
+$("gateSignIn").addEventListener("click", () => { setGateMode("login"); copyGateCredentials(); runGate(signIn); });
+$("gateSignUp").addEventListener("click", () => {
+  setGateMode("signup");
+  if ($("gateSignupPassword").value !== $("gatePasswordConfirm").value) {
+    gateStatus("As senhas não coincidem. Confira os dois campos.", true);
+    return;
+  }
+  copyGateCredentials();
+  runGate(signUp);
+});
+$("gatePassword").addEventListener("keydown", event => { if (event.key === "Enter") $("gateSignIn").click(); });
+$("gatePasswordConfirm").addEventListener("keydown", event => { if (event.key === "Enter") $("gateSignUp").click(); });
 $("gateResend").addEventListener("click", () => runGate(resendConfirmation));
 $("gateForgot").addEventListener("click", () => { copyGateCredentials(); runGate(sendRecovery).then(() => gateStatus("Se o endereço estiver cadastrado, enviaremos um link para redefinir sua senha.")); });
 $("cloudSignIn").addEventListener("click", () => run(signIn));
