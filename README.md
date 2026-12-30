@@ -1,25 +1,3 @@
-## Conta e backup na nuvem (Supabase)
-
-A integração adiciona cadastro e login por e-mail/senha, confirmação de e-mail, recuperação de senha e backup manual da conta.
-
-- Projeto Supabase: `low-volume-tracker` (região São Paulo, `sa-east-1`).
-- A aplicação usa somente a chave pública `sb_publishable_...`; nenhuma chave secreta ou service role é distribuída no navegador.
-- A tabela `public.user_backups` tem RLS habilitado. Cada usuário autenticado só pode ler, criar, atualizar ou excluir a própria linha.
-- Em Configurações, entre na conta e escolha **Enviar dados deste aparelho** ou **Restaurar dados da nuvem**. Não há sobrescrita automática: enviar sobre um backup existente e restaurar sobre dados locais pedem confirmação.
-- As fotos do diário (IndexedDB) ainda ficam apenas no aparelho. Exporte-as separadamente; esta sincronização cobre os dados serializados no backup JSON existente.
-- O modo offline e o armazenamento local continuam sendo a base do app. O backup em nuvem exige conexão.
-
-### Configuração de autenticação
-
-No Supabase Dashboard → Authentication → URL Configuration, configure:
-
-- **Site URL:** `https://luizpedro28.github.io/low-volume-tracker/`
-- **Redirect URLs:** `https://luizpedro28.github.io/low-volume-tracker/`
-
-O app calcula o redirecionamento com `location.origin + location.pathname`, então o caminho `/low-volume-tracker/` faz parte da URL. Confirme também que o Email provider está habilitado e que as mensagens de confirmação/recuperação estão configuradas.
-
-A chave pública e a URL do projeto ficam em `supabase-sync.js`; são identificadores públicos do cliente, protegidos no banco pelas políticas RLS. Nunca substitua por uma chave `service_role` ou secret.
-
 ## Assistente de IA removido
 
 A aba **IA** (chat com Gemini/Anthropic, com chave de API própria) foi **removida** do app, junto com as configurações dela. Ao abrir esta versão, as chaves e a conversa antigas são apagadas do aparelho. O que continua: **Importar treino por arquivo**, em que você gera o plano em qualquer IA externa (botão "Copiar instruções para outra IA") e importa o arquivo aqui. As seções antigas deste README que falam do assistente (changelogs e ideias) descrevem versões anteriores.
