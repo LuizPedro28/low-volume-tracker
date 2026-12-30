@@ -3022,12 +3022,23 @@ function saveDayEditor(){
 function guide(name){
   const x=find(name);
   const alts=x.slice(4).filter(Boolean);
+  const videoLibrary=[
+    {match:/puxada alta|lat pulldown/i,id:"JGeRYIZdojU",title:"Como executar a puxada alta — PureGym"},
+    {match:/leg press/i,id:"qCR9bN3G1t4",title:"Como executar o leg press — PureGym"},
+    {match:/desenvolvimento.*sentado|shoulder press/i,id:"TsduLWuhlFM",title:"Como executar o desenvolvimento sentado — PureGym"}
+  ];
+  const verifiedVideo=videoLibrary.find(v=>v.match.test(name));
+  const searchUrl="https://www.youtube.com/results?search_query="+encodeURIComponent(name+" execução correta demonstração");
+  const videoBlock=verifiedVideo
+    ? `<div class="execution-video"><div class="execution-video-head"><b>▶ Vídeo demonstrativo</b><span>PureGym</span></div><div class="execution-video-frame"><iframe src="https://www.youtube-nocookie.com/embed/${verifiedVideo.id}" title="${esc(verifiedVideo.title)}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div><a class="execution-video-link" href="https://www.youtube.com/watch?v=${verifiedVideo.id}" target="_blank" rel="noopener noreferrer">Assistir no YouTube ↗</a></div>`
+    : `<div class="execution-video execution-video-search"><div><b>▶ Vídeo de execução</b><p class="muted">Encontre demonstrações em vídeo deste exercício no YouTube.</p></div><a class="primary execution-search-link" href="${searchUrl}" target="_blank" rel="noopener noreferrer">Buscar vídeo ↗</a></div>`;
   $("guideTitle").textContent=name;
   $("guideBody").innerHTML=`
     <div class="row wrap" style="margin-bottom:4px">
       <span class="badge">${esc(x[1])}</span>
       <span class="badge">Faixa sugerida: ${esc(x[2])} reps</span>
     </div>
+    ${videoBlock}
     <div class="section-title">Execução</div>
     <p class="muted">${esc(x[3])}</p>
     <div class="section-title">Variações e substituições</div>
