@@ -18,61 +18,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app-polish.css">
 <link rel="stylesheet" href="app.css">
-<link rel="stylesheet" href="auth.css">
 </head>
 <body>
-
-<div id="authGate" class="auth-screen" role="dialog" aria-modal="true" aria-labelledby="authTitle">
-  <div class="auth-glow auth-glow-one"></div><div class="auth-glow auth-glow-two"></div>
-  <div class="auth-layout">
-    <section class="auth-showcase">
-      <div class="auth-brand"><span class="auth-brand-icon">LV</span><span>LOW VOLUME <b>TRACKER</b></span></div>
-      <div class="auth-showcase-copy">
-        <span class="auth-kicker"><i></i> SEU TREINO. SUA EVOLUÇÃO.</span>
-        <h1>Construa força.<br><em>Registre cada conquista.</em></h1>
-        <p>Seu progresso merece um lugar à altura. Acompanhe cargas, evolução e consistência em uma experiência feita para quem leva o treino a sério.</p>
-        <div class="auth-perks">
-          <div><span>↗</span><b>Evolução inteligente</b><small>Veja sua progressão exercício por exercício.</small></div>
-          <div><span>◈</span><b>Seus dados protegidos</b><small>Acesse sua conta e mantenha seu histórico.</small></div>
-          <div><span>◎</span><b>Foco no que importa</b><small>Treine com intenção. Evolua com método.</small></div>
-        </div>
-      </div>
-      <div class="auth-footer">LOW VOLUME TRACKER <span>•</span> PERFORMANCE, SEM COMPLICAÇÃO</div>
-    </section>
-    <section class="auth-panel">
-      <div class="auth-mobile-brand"><span class="auth-brand-icon">LV</span> LOW VOLUME TRACKER</div>
-      <div class="auth-panel-head"><span class="auth-kicker">BEM-VINDO AO PRÓXIMO NÍVEL</span><h2 id="authTitle">Acesse sua conta</h2><p id="authSubtitle">Entre para continuar acompanhando sua evolução.</p></div>
-      <div class="auth-tabs" role="tablist" aria-label="Acesso à conta">
-        <button type="button" id="gateTabLogin" class="active" role="tab" aria-selected="true">Entrar</button>
-        <button type="button" id="gateTabSignup" role="tab" aria-selected="false">Criar conta</button>
-      </div>
-      <div id="gateLoginPanel" class="auth-form-panel">
-        <label for="gateEmail">E-mail</label>
-        <div class="auth-input-wrap"><span>✉</span><input id="gateEmail" type="email" autocomplete="email" placeholder="seuemail@exemplo.com"></div>
-        <label for="gatePassword">Senha</label>
-        <div class="auth-input-wrap"><span>⌑</span><input id="gatePassword" type="password" autocomplete="current-password" placeholder="Digite sua senha"></div>
-        <button type="button" id="gateSignIn" class="auth-submit">Entrar na minha conta <span>→</span></button>
-        <button type="button" id="gateForgot" class="auth-text-btn">Esqueci minha senha</button>
-        <p class="auth-switch-copy">Ainda não tem conta? <button type="button" id="gateGoSignup">Cadastre-se grátis</button></p>
-      </div>
-      <div id="gateSignupPanel" class="auth-form-panel" hidden>
-        <label for="gateSignupEmail">E-mail</label>
-        <div class="auth-input-wrap"><span>✉</span><input id="gateSignupEmail" type="email" autocomplete="email" placeholder="seuemail@exemplo.com"></div>
-        <label for="gateSignupPassword">Crie uma senha</label>
-        <div class="auth-input-wrap"><span>⌑</span><input id="gateSignupPassword" type="password" autocomplete="new-password" minlength="6" placeholder="Mínimo de 6 caracteres"></div>
-        <label for="gatePasswordConfirm">Confirme sua senha</label>
-        <div class="auth-input-wrap"><span>⌑</span><input id="gatePasswordConfirm" type="password" autocomplete="new-password" minlength="6" placeholder="Digite a senha novamente"></div>
-        <button type="button" id="gateSignUp" class="auth-submit">Criar minha conta <span>→</span></button>
-        <p class="auth-switch-copy">Já tem uma conta? <button type="button" id="gateGoLogin">Fazer login</button></p>
-      </div>
-      <button type="button" id="gateResend" class="auth-resend">Não recebeu o e-mail de confirmação? Reenviar</button>
-      <button type="button" id="gateOffline" class="auth-offline-btn">↗ Continuar sem conta · Modo offline</button>
-      <p id="gateStatus" class="auth-status" role="status" aria-live="polite"></p>
-      <div class="auth-secure"><span>♢</span> Acesso protegido por autenticação segura</div>
-    </section>
-  </div>
-</div>
-
 <div class="app">
 <header class="top">
   <div class="brand">
@@ -265,37 +212,6 @@
 <section id="config" class="view">
   <div class="hero"><h1>Configurações</h1><p class="muted">Personalize a aparência e o funcionamento do tracker.</p></div>
   <div class="card">
-
-  <div class="card" id="cloudAccountCard">
-    <h2>☁️ Conta e backup na nuvem</h2>
-    <p class="muted">Entre com seu e-mail para manter uma cópia segura do seu treino e recuperar seus dados em outro aparelho. O app continua funcionando offline.</p>
-    <div id="cloudAuthArea">
-      <label class="block">E-mail<input id="cloudEmail" type="email" autocomplete="email" placeholder="voce@exemplo.com"></label>
-      <label class="block">Senha<input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Mínimo de 6 caracteres"></label>
-      <div class="actions">
-        <button type="button" class="primary" id="cloudSignIn">Entrar</button>
-        <button type="button" id="cloudSignUp">Criar conta</button>
-        <button type="button" class="ghost" id="cloudForgot">Esqueci a senha</button>
-      </div>
-    </div>
-    <div id="cloudSignedArea" hidden>
-      <p id="cloudUserLine" class="info-item"></p>
-      <div class="actions">
-        <button type="button" class="primary" id="cloudUpload">Enviar dados deste aparelho</button>
-        <button type="button" id="cloudRestore">Restaurar dados da nuvem</button>
-        <button type="button" id="cloudRefresh">Verificar backup</button>
-        <button type="button" class="ghost" id="cloudSignOut">Sair da conta</button>
-      </div>
-      <p id="cloudBackupInfo" class="muted tiny"></p>
-    </div>
-    <div id="cloudRecoveryArea" hidden>
-      <label class="block">Nova senha<input id="cloudNewPassword" type="password" autocomplete="new-password" minlength="6"></label>
-      <button type="button" class="primary" id="cloudSetPassword">Salvar nova senha</button>
-    </div>
-    <button type="button" id="cloudBackToLogin" class="ghost" hidden>Voltar para login / cadastro</button>
-    <p id="cloudStatus" class="muted tiny" role="status" aria-live="polite">Preparando conexão segura…</p>
-    <p class="muted tiny">As fotos do diário continuam somente neste aparelho nesta versão. Mantenha também um arquivo JSON exportado como cópia extra.</p>
-  </div>
     <h2>Instalar como app</h2>
     <p class="muted">No Android/Chrome, toque em "Instalar app" abaixo. No iPhone/iPad, use Compartilhar → "Adicionar à Tela de Início" pelo Safari. Depois de instalado, o tracker abre em tela cheia e funciona offline.</p>
     <div class="actions"><button type="button" id="installBtn" class="primary" style="display:none" onclick="installApp()">⬇ Instalar app</button></div>
@@ -1777,8 +1693,6 @@ function applyBackupData(data){
   rm.forEach(k=>localStorage.removeItem(k));
   Object.keys(data).forEach(k=>{if(isBackupKey(k)&&typeof data[k]==="string")localStorage.setItem(k,data[k]);});
 }
-window.readAllBackupKeys=readAllBackupKeys;
-window.applyBackupData=applyBackupData;
 async function restoreFromFile(file){
   if(file.size>25*1024*1024){alert("Arquivo grande demais para ser um backup do app.");return;}
   let b;
@@ -4041,7 +3955,7 @@ function renderExerciseGraph(){let sel=$v('v7ExerciseSelect'),names=exerciseName
 function deepCoach(){let rows=loggedSets(),advice=[];let recent=rows.filter(r=>Date.parse(r.date)>Date.now()-28*864e5),prior=rows.filter(r=>Date.parse(r.date)<=Date.now()-28*864e5&&Date.parse(r.date)>Date.now()-56*864e5);let avgRir=recent.length?recent.reduce((n,r)=>n+(Number(r.rir)||0),0)/recent.length:null;advice.push(`${recent.length} séries registradas nas últimas 4 semanas; ${prior.length} nas 4 semanas anteriores.`);if(avgRir!==null)advice.push(`RIR médio registrado: ${avgRir.toFixed(1)}. Interprete junto da consistência das estimativas.`);let names=[...new Set(recent.map(r=>r.exercise))],plateaus=[];names.forEach(n=>{let ss=(Array.isArray(logs)?logs:[]).filter(l=>Date.parse(l.date)>Date.now()-70*864e5&&(l.rows||[]).some(r=>r.exercise===n)).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).slice(0,3);if(ss.length===3){let best=ss.map(l=>Math.max(...l.rows.filter(r=>r.exercise===n).map(r=>(+r.kg||0)*(1+(+r.reps||0)/30))));if(best[0]<=best[1]*1.01&&best[1]<=best[2]*1.01)plateaus.push(n)}});advice.push(plateaus.length?'Possíveis platôs a revisar: '+plateaus.slice(0,5).join(', ')+'. Verifique técnica, amplitude, sono, descanso, RIR e se a comparação usa o mesmo equipamento.':'Não foi identificado platô simples nos três registros mais recentes dos exercícios analisados.');let rec=read('lvt_insights_v1',{recovery:[]}).recovery||[];let last=rec.sort((a,b)=>b.date.localeCompare(a.date)).slice(0,7);if(last.length){let score=last.reduce((n,x)=>n+(x.sleep+x.energy+6-x.soreness+6-x.stress)*5,0)/last.length;advice.push(`Prontidão autorrelatada média nos últimos check-ins: ${score.toFixed(0)}/100 (${last.length} registros).`)}else advice.push('Registre check-ins de recuperação para cruzar prontidão e desempenho.');let totals=muscleTotals(28),low=Object.entries(totals).filter(([m,x])=>x.direct+x.indirect*.5<2).map(x=>x[0]);if(low.length)advice.push('Pouco volume registrado (menos de 2 séries equivalentes em 28 dias) para: '+low.join(', ')+'. Confirme se esses músculos fazem parte dos seus objetivos.');$v('v7CoachDeep').innerHTML=advice.map(a=>`<div class="insight-row">• ${escV(a)}</div>`).join('')}
 function renderMeasureGraph(){let key=$v('v7MeasureMetric').value,arr=(read('lvt_insights_v1',{measurements:[]}).measurements||[]).filter(x=>x[key]!=null).sort((a,b)=>a.date.localeCompare(b.date)).slice(-20);$v('v7MeasureGraph').innerHTML=svgLine(arr.map(x=>+x[key]),arr.map(x=>new Date(x.date+'T12:00:00').toLocaleDateString('pt-BR')),{weight:' kg'}[key]||' cm')}
 function renderBlocks(){let el=$v('v7Blocks');el.innerHTML=V7.blocks.length?V7.blocks.map((b,i)=>`<div class="insight-row" style="display:block"><b>${escV(b.name)}</b> · ${escV(b.focus)}<div class="muted tiny">Início ${escV(b.start)} · Semana ${b.week||1}/${b.weeks}</div><div class="v7-actions"><button type="button" data-v7-delblock="${i}">Excluir</button></div></div>`).join(''):'<p class="muted">Nenhum bloco cadastrado.</p>'}
-function saveBlock(){let b={id:Date.now(),name:$v('v7BlockName').value.trim()||'Bloco sem nome',focus:$v('v7BlockFocus').value,weeks:Math.max(1,Math.min(16,+$v('v7BlockWeeks').value||4)),start:$v('v7BlockStart').value||new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10),week:1};V7.blocks.unshift(b);write('lvt_v7_blocks',V7.blocks);renderBlocks();$v('v7BlockName').value='';toast('Bloco salvo.')}
+function saveBlock(){let b={id:Date.now(),name:$v('v7BlockName').value.trim()||'Bloco sem nome',focus:$v('v7BlockFocus').value,weeks:Math.max(1,Math.min(16,+$v('v7BlockWeeks').value||4)),start:$v('v7BlockStart').value||new Date().toISOString().slice(0,10),week:1};V7.blocks.unshift(b);write('lvt_v7_blocks',V7.blocks);renderBlocks();$v('v7BlockName').value='';toast('Bloco salvo.')}
 function advanceWeek(){if(!V7.blocks.length){toast('Cadastre um bloco primeiro.');return}let b=V7.blocks[0];b.week=Math.min(b.weeks,b.week+1);write('lvt_v7_blocks',V7.blocks);renderBlocks();if(b.week===b.weeks&&b.focus!=='Deload / recuperação')toast('Última semana do bloco. Avalie se faz sentido programar recuperação.')}
 function renderGoals(){let el=$v('v7Goals');el.innerHTML=V7.goals.length?V7.goals.map((g,i)=>{let progress=goalProgress(g),pct=Math.max(0,Math.min(100,progress.pct));return `<div class="insight-row" style="display:block"><div class="row between"><b>${escV(g.label)}</b><span>${progress.current} / ${g.target}</span></div><div class="v7-bar"><i style="width:${pct}%"></i></div><small class="muted">${g.date?'Prazo: '+escV(g.date):'Sem prazo'} · ${progress.done?'Meta atingida':pct.toFixed(0)+'%'}</small><div class="v7-actions"><button type="button" data-v7-delgoal="${i}">Remover</button></div></div>`}).join(''):'<p class="muted">Nenhuma meta cadastrada.</p>'}
 function goalProgress(g){let current=0;if(g.type==='sessions'){let start=Date.now()-7*864e5;current=(logs||[]).filter(l=>Date.parse(l.date)>=start).length}else if(g.type==='weight'){let m=(read('lvt_insights_v1',{measurements:[]}).measurements||[]).filter(x=>x.weight!=null).sort((a,b)=>b.date.localeCompare(a.date))[0];current=m?.weight||0}else{let rows=loggedSets().filter(r=>r.exercise===g.exercise);current=rows.reduce((m,r)=>Math.max(m,+r.kg||0),0)}return {current,pct:g.target?current/g.target*100:0,done:current>=g.target}}
@@ -4055,7 +3969,7 @@ function applyDashboard(){let map={v7MuscleCard:'v7MuscleCard',v7VolumeTable:'v7
 function printReport(){let rows=loggedSets(),tot=muscleTotals(30),measure=read('lvt_insights_v1',{measurements:[]}).measurements||[],recovery=read('lvt_insights_v1',{recovery:[]}).recovery||[];let html=`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Relatório Low Volume Tracker</title><style>body{font:14px Arial;padding:28px;color:#222}h1,h2{color:#222}table{border-collapse:collapse;width:100%;margin:12px 0}td,th{border:1px solid #ccc;padding:7px;text-align:left}.muted{color:#666}</style><h1>Low Volume Tracker — Relatório</h1><p>Gerado em ${new Date().toLocaleString('pt-BR')}</p><h2>Resumo</h2><p>${logs.length} sessões no histórico · ${rows.length} séries registradas · ${rows.reduce((n,r)=>n+(+r.kg||0)*(+r.reps||0),0).toLocaleString('pt-BR')} kg×reps acumulados</p><h2>Volume muscular — 30 dias</h2><table><tr><th>Grupo</th><th>Diretas</th><th>Indiretas</th><th>Equivalentes</th></tr>${Object.entries(tot).map(([m,x])=>`<tr><td>${escV(m)}</td><td>${x.direct}</td><td>${x.indirect}</td><td>${(x.direct+x.indirect*.5).toFixed(1)}</td></tr>`).join('')}</table><h2>Medidas recentes</h2><table><tr><th>Data</th><th>Peso</th><th>Cintura</th><th>Peito</th><th>Braço</th><th>Coxa</th><th>Panturrilha</th></tr>${measure.slice(0,20).map(x=>`<tr><td>${escV(x.date)}</td>${['weight','waist','chest','arm','thigh','calf'].map(k=>`<td>${x[k]??'—'}</td>`).join('')}</tr>`).join('')}</table><h2>Check-ins de recuperação</h2><table><tr><th>Data</th><th>Sono</th><th>Energia</th><th>Dor</th><th>Estresse</th></tr>${recovery.slice(0,20).map(x=>`<tr><td>${escV(x.date)}</td><td>${x.sleep}</td><td>${x.energy}</td><td>${x.soreness}</td><td>${x.stress}</td></tr>`).join('')}</table><h2>Metas</h2><ul>${V7.goals.map(g=>`<li>${escV(g.label)} — ${goalProgress(g).current}/${g.target}</li>`).join('')}</ul><p class="muted">Estimativas de volume não medem diretamente hipertrofia. Relatório gerado localmente.</p><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></html>`;let w=window.open('','_blank');if(!w){toast('Permita pop-ups para gerar o relatório.');return}w.document.open();w.document.write(html);w.document.close()}
 // Local photo storage in IndexedDB, independent of localStorage quota.
 let photoDb=null;function openPhotoDb(){return new Promise((resolve,reject)=>{if(!('indexedDB'in window)){reject(Error('IndexedDB indisponível'));return}let req=indexedDB.open('lvt_v7_photos',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('photos'))req.result.createObjectStore('photos',{keyPath:'id',autoIncrement:true})};req.onsuccess=()=>{photoDb=req.result;resolve(photoDb)};req.onerror=()=>reject(req.error)})}
-async function savePhoto(){let f=$v('v7PhotoFile').files[0];if(!f){toast('Escolha uma foto.');return}if(!f.type.startsWith('image/')){toast('Arquivo precisa ser uma imagem.');return}if(f.size>12*1024*1024){toast('Use uma imagem de até 12 MB.');return}try{let db=photoDb||await openPhotoDb(),tx=db.transaction('photos','readwrite');tx.objectStore('photos').add({date:$v('v7PhotoDate').value||new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10),pose:$v('v7PhotoPose').value,note:$v('v7PhotoNote').value,blob:f,type:f.type});tx.oncomplete=()=>{ $v('v7PhotoFile').value='';$v('v7PhotoNote').value='';renderPhotos();toast('Foto salva somente neste aparelho.')}}catch(e){toast('Não foi possível salvar a foto: '+e.message)}}
+async function savePhoto(){let f=$v('v7PhotoFile').files[0];if(!f){toast('Escolha uma foto.');return}if(!f.type.startsWith('image/')){toast('Arquivo precisa ser uma imagem.');return}if(f.size>12*1024*1024){toast('Use uma imagem de até 12 MB.');return}try{let db=photoDb||await openPhotoDb(),tx=db.transaction('photos','readwrite');tx.objectStore('photos').add({date:$v('v7PhotoDate').value||new Date().toISOString().slice(0,10),pose:$v('v7PhotoPose').value,note:$v('v7PhotoNote').value,blob:f,type:f.type});tx.oncomplete=()=>{ $v('v7PhotoFile').value='';$v('v7PhotoNote').value='';renderPhotos();toast('Foto salva somente neste aparelho.')}}catch(e){toast('Não foi possível salvar a foto: '+e.message)}}
 async function renderPhotos(){let el=$v('v7Photos');try{let db=photoDb||await openPhotoDb(),tx=db.transaction('photos','readonly'),req=tx.objectStore('photos').getAll();req.onsuccess=()=>{let arr=req.result.sort((a,b)=>b.date.localeCompare(a.date));el.innerHTML=arr.length?arr.map(x=>`<article class="v7-photo"><img data-v7-photo="${x.id}" alt="Foto ${escV(x.pose)}"><div><b>${escV(x.pose)}</b><br>${escV(x.date)}<br><small>${escV(x.note||'')}</small><div class="v7-actions"><button type="button" data-v7-downloadphoto="${x.id}">Baixar</button><button type="button" data-v7-delphoto="${x.id}">Excluir</button></div></div></article>`).join(''):'<p class="muted">Nenhuma foto salva.</p>';arr.forEach(x=>{let im=el.querySelector(`[data-v7-photo="${x.id}"]`);if(im)im.src=URL.createObjectURL(x.blob)})}}catch(e){el.innerHTML='<p class="muted">Armazenamento de fotos indisponível neste navegador.</p>'}}
 async function photoAction(id,action){let db=photoDb||await openPhotoDb(),tx=db.transaction('photos',action==='delete'?'readwrite':'readonly'),st=tx.objectStore('photos'),req=st.get(Number(id));req.onsuccess=()=>{let x=req.result;if(!x)return;if(action==='delete'){db.transaction('photos','readwrite').objectStore('photos').delete(Number(id));setTimeout(renderPhotos,100)}else{let a=document.createElement('a'),u=URL.createObjectURL(x.blob);a.href=u;a.download=`lvt-foto-${x.date}-${x.pose}.jpg`;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}}}
 function populateExerciseSelects(){let opts=exerciseNames().map(n=>`<option>${escV(n)}</option>`).join('');['v7ExerciseSelect','v7GoalExercise'].forEach(id=>{let el=$v(id),old=el.value;el.innerHTML=opts;if([...el.options].some(o=>o.value===old))el.value=old})}
@@ -4071,12 +3985,11 @@ function renderV7(){if(typeof renderInsights==='function')renderInsights();popul
  document.addEventListener('click',e=>{let m=e.target.closest('[data-v7-muscle]');if(m){V7.selectedMuscle=m.dataset.v7Muscle;renderAnatomy()}let w=e.target.closest('[data-window]');if(w){V7.muscleDays=+w.dataset.window;document.querySelectorAll('[data-window]').forEach(x=>x.classList.toggle('primary',x===w));renderAnatomy()}let db=e.target.closest('[data-v7-delblock]');if(db){V7.blocks.splice(+db.dataset.v7Delblock,1);write('lvt_v7_blocks',V7.blocks);renderBlocks()}let dg=e.target.closest('[data-v7-delgoal]');if(dg){V7.goals.splice(+dg.dataset.v7Delgoal,1);write('lvt_v7_goals',V7.goals);renderGoals()}let dp=e.target.closest('[data-v7-delphoto],[data-v7-downloadphoto]');if(dp)photoAction(dp.dataset.v7Delphoto||dp.dataset.v7Downloadphoto,dp.dataset.v7Delphoto?'delete':'download')});
 $v('v7ExerciseSelect').addEventListener('change',renderExerciseGraph);$v('v7Metric').addEventListener('change',renderExerciseGraph);$v('v7MeasureMetric').addEventListener('change',renderMeasureGraph);
 window.v7SaveBlock=saveBlock;window.v7AdvanceWeek=advanceWeek;window.v7AddGoal=addGoal;window.v7EnableNotifications=enableNotifications;window.v7SaveDashboard=saveDashboard;window.v7ResetDashboard=resetDashboard;window.v7PrintReport=printReport;window.v7SavePhoto=savePhoto;
-$v('v7PhotoDate').value=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);$v('v7BlockStart').value=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+$v('v7PhotoDate').value=new Date().toISOString().slice(0,10);$v('v7BlockStart').value=new Date().toISOString().slice(0,10);
 // V7 storage keys start with lvt_ and are therefore included in the existing JSON backup system.
 window.addEventListener('load',()=>{try{renderTreino();renderV7()}catch(e){console.warn('V7 init',e)}});
 })();
 </script>
 
-<script type="module" src="supabase-sync.js"></script>
 </body>
 </html>
