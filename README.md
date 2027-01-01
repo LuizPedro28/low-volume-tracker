@@ -405,3 +405,15 @@ Os novos registros estruturados usam chaves `lvt_v7_*` no `localStorage`, que en
 - A demonstração de exercícios usa instruções textuais locais; não inclui vídeos remotos.
 - Notificações são verificadas enquanto o app está aberto ou quando ele volta a ficar visível; navegadores podem limitar notificações em segundo plano.
 - O PDF é gerado pelo diálogo de impressão do navegador: escolha “Salvar como PDF”.
+
+## Integração com BodyTrack e Habit OS
+
+Os três aplicativos podem compartilhar os registros automaticamente quando são abertos no mesmo navegador e na mesma origem do GitHub Pages:
+
+- LV Tracker: https://luizpedro28.github.io/low-volume-tracker/
+- BodyTrack: https://luizpedro28.github.io/body/
+- Habit OS: https://luizpedro28.github.io/diario/
+
+Finalize o treino no LV Tracker. O BodyTrack importa a sessão para **Atividades** e traz os pesos registrados no LV Tracker para **Evolução**. O Habit OS conclui o hábito existente relacionado a treino, musculação ou academia, sem duplicar a conclusão nem os XP.
+
+**Importante:** use os três endereços `luizpedro28.github.io` no mesmo navegador. A versão hospedada em outro domínio (por exemplo, Vercel) tem armazenamento separado e não compartilha esses registros. No Habit OS, mantenha um hábito ativo com nome que contenha “treino”, “musculação” ou “academia” para receber as conclusões automaticamente.
