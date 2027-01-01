@@ -48,10 +48,11 @@
       const rows=data||[];
       const own=rows.find(x=>x.app_id===APP);
       if (own) {
-        const changed=lastRevision[APP]!==undefined && own.revision>lastRevision[APP];
+        const before=JSON.stringify(snapshot(ownKey));
         applyPayload(own.payload,ownKey);
+        const after=JSON.stringify(snapshot(ownKey));
         lastRevision[APP]=own.revision;
-        if (changed && !initial) setTimeout(()=>location.reload(),250);
+        if (before!==after) setTimeout(()=>location.reload(),250);
       } else {
         const local=snapshot(ownKey);
         if (Object.keys(local).length) {
