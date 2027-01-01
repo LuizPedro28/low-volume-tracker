@@ -1,10 +1,11 @@
 // Bump this version string whenever you deploy new content,
 // so users' browsers pick up the update instead of the old cache.
-const CACHE_NAME = "lvt-cache-v36";
+const CACHE_NAME = "lvt-cache-v37";
 
 const CORE_ASSETS = [
   "./",
   "./index.html",
+  "./cloud-sync.js",
   "./app-polish.css",
   "./app.css",
   "./manifest.json",
@@ -28,7 +29,7 @@ self.addEventListener("activate", (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+        Promise.all(keys.filter((k) => k.startsWith("lvt-cache-") && k !== CACHE_NAME).map((k) => caches.delete(k)))
       )
       .then(() => self.clients.claim())
   );
