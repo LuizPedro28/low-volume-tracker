@@ -63,11 +63,15 @@
       }
       const lvt=rows.find(x=>x.app_id==='lvt');
       if (lvt && APP!=='lvt') {
+        const lvtChanged=lastRevision.lvt!==lvt.revision;
         applyPayload(lvt.payload,lvtKey);
         lastRevision.lvt=lvt.revision;
-        window.dispatchEvent(new StorageEvent('storage',{key:'lvt_logs',newValue:localStorage.getItem('lvt_logs')}));
-        window.dispatchEvent(new StorageEvent('storage',{key:'lvt_bodylog',newValue:localStorage.getItem('lvt_bodylog')}));
-        window.dispatchEvent(new Event('appcloud:lvt-updated'));
+        if(lvtChanged){
+          window.dispatchEvent(new StorageEvent('storage',{key:'lvt_logs',newValue:localStorage.getItem('lvt_logs')}));
+          window.dispatchEvent(new StorageEvent('storage',{key:'lvt_bodylog',newValue:localStorage.getItem('lvt_bodylog')}));
+          window.dispatchEvent(new StorageEvent('storage',{key:'lvt_plan_v2',newValue:localStorage.getItem('lvt_plan_v2')}));
+          window.dispatchEvent(new Event('appcloud:lvt-updated'));
+        }
       }
       status('Conta conectada · '+user.email);
     } catch(e) { status('Erro ao buscar dados: '+(e.message||'')); console.error(e); }
